@@ -39,7 +39,7 @@ class TradeMarketCookingBoxPresetController extends ChangeNotifier {
 
   List<String> get boxKeys => _items.keys.toList();
 
-  List<TradeMarketTemplateItem>? get items => _items[selectedBox]?["materials"];
+  List<TradeMarketCatalogItem>? get items => _items[selectedBox]?["materials"];
 
   int get boxPrice => _items[selectedBox]?["price"] ?? 0;
 
@@ -52,7 +52,7 @@ class TradeMarketCookingBoxPresetController extends ChangeNotifier {
     selectedBox = value;
     notifyListeners();
     final materials =
-        _items[value]?["materials"] as List<TradeMarketTemplateItem>?;
+        _items[value]?["materials"] as List<TradeMarketCatalogItem>?;
     // 아직 가격을 못 받은 재료가 하나라도 있으면 조회한다.
     if (materials == null || materials.any((item) => item.unitCost == null)) {
       _getPriceData(value);
@@ -63,9 +63,9 @@ class TradeMarketCookingBoxPresetController extends ChangeNotifier {
     final data = await rootBundle.loadString("assets/data/cooking_box.json");
     final Map json = jsonDecode(data);
     for (String key in json.keys) {
-      final List<TradeMarketTemplateItem> materials = [];
+      final List<TradeMarketCatalogItem> materials = [];
       for (Map item in json[key]["materials"]) {
-        materials.add(TradeMarketTemplateItem(
+        materials.add(TradeMarketCatalogItem(
           code: item["code"],
           enhancementLevel: item["enhancement level"] ?? 0,
           quantity: item["value"] ?? 1,
@@ -81,16 +81,15 @@ class TradeMarketCookingBoxPresetController extends ChangeNotifier {
   }
 
   Future<void> _getPriceData(String key) async {
-    List<TradeMarketTemplateItem> materials = _items[key]?["materials"] ?? [];
+    List<TradeMarketCatalogItem> materials = _items[key]?["materials"] ?? [];
     if (materials.isEmpty) {
       return;
     }
     // 템플릿과 같은 방식으로 코드를 모아 한 번에 조회한다.
-    final keys =
-        materials.map((item) => item.key).whereType<String>().toSet().toList();
+    final keys = materials.map((item) => item.key).toSet().toList();
     final prices = await _marketService.getPriceDataByKeys(keys, region);
     final byKey = {for (final price in prices) price.key: price};
-    for (TradeMarketTemplateItem item in materials) {
+    for (TradeMarketCatalogItem item in materials) {
       item.marketPrice = byKey[item.key];
     }
     // 재고 유무가 같으면 총비용 오름차순, 다르면 재고 있는 쪽이 앞(기존 규칙).

@@ -38,7 +38,7 @@ class TradeMarketTemplateViewController extends ChangeNotifier {
   /// 슬롯별로 펼쳐진 후보. 최저가만 남기지 않고 전부 들고 있는다 —
   /// 어차피 최저가를 알려면 전부 조회해야 하므로 버릴 이유가 없고,
   /// 화면에서 "왜 그게 골라졌는지"를 보여줄 수 있다.
-  final Map<TradeMarketTemplateItem, List<TradeMarketTemplateItem>>
+  final Map<TradeMarketSlotItem, List<TradeMarketTemplateItem>>
       slotCandidates = {};
 
   List<TradeMarketRecipeVariant> get variants => template?.variants ?? const [];
@@ -139,17 +139,14 @@ class TradeMarketTemplateViewController extends ChangeNotifier {
   /// 구성 요소로 만들어지는 아이템은 **구성 요소가 전부 있어야** 살 수 있으므로
   /// 하나라도 품절이면 품절로 본다. 거래소와 무관한 아이템은 재고 개념이 없어 true다.
   bool inStock(TradeMarketTemplateItem item) {
-    final resolved = item.slotResolution;
-    if (resolved != null) {
-      return inStock(resolved);
-    }
-    if (item.components.isNotEmpty) {
-      return item.components.every(inStock);
-    }
-    if (!item.needsMarketPrice) {
-      return true;
-    }
-    return (item.marketPrice?.currentStock ?? 0) > 0;
+    return switch (item) {
+      TradeMarketCatalogItem(tradable: false) => true,
+      TradeMarketCatalogItem() => (item.marketPrice?.currentStock ?? 0) > 0,
+      TradeMarketCustomItem() => true,
+      TradeMarketBundleItem() => item.components.every(inStock),
+      TradeMarketSlotItem(:final slotResolution?) => inStock(slotResolution),
+      TradeMarketSlotItem() => true,
+    };
   }
 
   /// 준비물 총액형 합계.
@@ -240,6 +237,7 @@ class TradeMarketTemplateViewController extends ChangeNotifier {
       type: current.type,
       tax: tax,
       lifeskill: current.lifeskill,
+      unitLabel: current.unitLabel,
       items: current.items,
       variants: current.variants,
     );
@@ -251,27 +249,17 @@ class TradeMarketTemplateViewController extends ChangeNotifier {
   /// 슬롯을 카탈로그의 실제 아이템 목록으로 펼친다. 가격 조회 전에 끝나야 한다.
   Future<void> _resolveSlots() async {
     slotCandidates.clear();
-    for (final item in _allItems) {
-      final slot = item.slot;
-      if (slot == null) {
-        continue;
-      }
-      slotCandidates[item] = await _tradeMarketService.resolveSlot(slot);
+    for (final slot in _allItems.whereType<TradeMarketSlotItem>()) {
+      slotCandidates[slot] = await _tradeMarketService.resolveSlot(slot);
     }
   }
 
   /// 조회가 필요한 아이템 전체 — 템플릿 본문 + 제작법 + 슬롯 후보.
-  List<TradeMarketTemplateItem> get _priceTargets {
-    final result = <TradeMarketTemplateItem>[
-      ...?template?.marketItems,
-    ];
-    for (final candidates in slotCandidates.values) {
-      for (final candidate in candidates) {
-        result.addAll(candidate.flattened.where((i) => i.needsMarketPrice));
-      }
-    }
-    return result;
-  }
+  List<TradeMarketCatalogItem> get _priceTargets => [
+        ...?template?.marketItems,
+        for (final candidates in slotCandidates.values)
+          for (final candidate in candidates) ...candidate.marketTargets,
+      ];
 
   Future<void> _getPriceData() async {
     final marketItems = _priceTargets;
@@ -280,14 +268,10 @@ class TradeMarketTemplateViewController extends ChangeNotifier {
     }
     try {
       // 구성 요소와 슬롯 후보까지 모든 코드를 모아 한 번에 조회한다.
-      final keys = marketItems
-          .map((item) => item.key)
-          .whereType<String>()
-          .toSet()
-          .toList();
+      final keys = marketItems.map((item) => item.key).toSet().toList();
       final prices = await _tradeMarketService.getPriceDataByKeys(keys, region);
       final byKey = {for (final price in prices) price.key: price};
-      for (TradeMarketTemplateItem item in marketItems) {
+      for (final item in marketItems) {
         item.marketPrice = byKey[item.key];
       }
       _pickCheapestCandidates();
@@ -336,12 +320,14 @@ class TradeMarketTemplateViewController extends ChangeNotifier {
   }
 
   /// 빌트인을 내 템플릿으로 복제한다. 복제본 id를 반환한다.
-  Future<String?> copyToMyTemplates(String name) async {
+  /// 이름은 원본의 [TemplateText]를 그대로 쓴다 — 빌트인이면 번역 키라 복제본도 앱 언어를 따라간다.
+  Future<String?> copyToMyTemplates() async {
     final source = template;
     if (source == null) {
       return null;
     }
-    final copied = await _tradeMarketService.copyTemplate(source, name: name);
+    final copied =
+        await _tradeMarketService.copyTemplate(source, name: source.name);
     return copied.id;
   }
 }

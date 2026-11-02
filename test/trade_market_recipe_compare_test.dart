@@ -39,8 +39,17 @@ TradeMarketRecipeVariant _variant(
   String name,
   List<TradeMarketTemplateItem> items,
 ) {
-  return TradeMarketRecipeVariant(name: name, items: items);
+  return TradeMarketRecipeVariant(
+      name: TemplateTextLiteral(name), items: items);
 }
+
+const _weapon = TemplateTextLiteral('weapon');
+
+TradeMarketSlotItem _slotOf(TradeMarketTemplateViewController controller) =>
+    controller.variants.first.items.first as TradeMarketSlotItem;
+
+int? _codeOf(TradeMarketTemplateItem? item) =>
+    item is TradeMarketCatalogItem ? item.code : null;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -49,14 +58,14 @@ void main() {
     TradeMarketTemplate compareTemplate() {
       return TradeMarketTemplate(
         id: 'compare',
-        name: 'compare',
+        name: const TemplateTextLiteral('compare'),
         type: TradeMarketTemplateType.recipeCompare,
         variants: [
-          _variant('A', [TradeMarketTemplateItem(code: 1, quantity: 2)]),
-          _variant('B', [TradeMarketTemplateItem(code: 2, quantity: 1)]),
+          _variant('A', [TradeMarketCatalogItem(code: 1, quantity: 2)]),
+          _variant('B', [TradeMarketCatalogItem(code: 2, quantity: 1)]),
           _variant('C', [
-            TradeMarketTemplateItem(code: 1, quantity: 1),
-            TradeMarketTemplateItem(code: 2, quantity: 1),
+            TradeMarketCatalogItem(code: 1, quantity: 1),
+            TradeMarketCatalogItem(code: 2, quantity: 1),
           ]),
         ],
       );
@@ -83,7 +92,7 @@ void main() {
 
       final controller = await _load(service, 'compare');
 
-      expect(controller.cheapestVariant?.name, 'B');
+      expect(controller.cheapestVariant?.name, const TemplateTextLiteral('B'));
       expect(controller.variantExtraCost(controller.variants[1]), 0);
       expect(controller.variantExtraCost(controller.variants[0]), 50);
       expect(controller.variantExtraCost(controller.variants[2]), 100);
@@ -111,7 +120,7 @@ void main() {
       final controller = await _load(service, 'compare');
 
       expect(controller.variantTotal(controller.variants[1]), isNull);
-      expect(controller.cheapestVariant?.name, 'A');
+      expect(controller.cheapestVariant?.name, const TemplateTextLiteral('A'));
     });
   });
 
@@ -187,18 +196,16 @@ void main() {
     TradeMarketTemplate slotTemplate() {
       return TradeMarketTemplate(
         id: 'slot',
-        name: 'slot',
+        name: const TemplateTextLiteral('slot'),
         type: TradeMarketTemplateType.recipeCompare,
         variants: [
           _variant('A', [
-            TradeMarketTemplateItem(
+            TradeMarketSlotItem(
               quantity: 2,
-              slot: const TradeMarketItemSlot(
-                label: 'weapon',
-                candidates: [
-                  TradeMarketSlotCandidate(mainCategory: 1, prefixes: ['검은별']),
-                ],
-              ),
+              label: _weapon,
+              candidates: const [
+                TradeMarketSlotCandidate(mainCategory: 1, prefixes: ['검은별']),
+              ],
             ),
           ]),
         ],
@@ -214,19 +221,19 @@ void main() {
           '13_0': _price(13, 400),
         },
       );
-      service.slotResolutions['weapon'] = [
-        TradeMarketTemplateItem(code: 11),
-        TradeMarketTemplateItem(code: 12),
-        TradeMarketTemplateItem(code: 13),
+      service.slotResolutions[_weapon] = [
+        TradeMarketCatalogItem(code: 11),
+        TradeMarketCatalogItem(code: 12),
+        TradeMarketCatalogItem(code: 13),
       ];
       return service;
     }
 
     test('후보 중 최저 총원가를 고른다', () async {
       final controller = await _load(slotService(), 'slot');
-      final item = controller.variants.first.items.first;
+      final item = _slotOf(controller);
 
-      expect(item.slotResolution?.code, 12);
+      expect(_codeOf(item.slotResolution), 12);
       // 수량 2가 곱해진다.
       expect(item.totalCost, 600);
     });
@@ -234,7 +241,7 @@ void main() {
     test('후보 전체를 들고 있어 왜 골랐는지 보여줄 수 있다', () async {
       final service = slotService();
       final controller = await _load(service, 'slot');
-      final item = controller.variants.first.items.first;
+      final item = _slotOf(controller);
 
       expect(controller.slotCandidates[item]?.length, 3);
       // 후보도 같은 배치 조회에 포함된다.
@@ -244,12 +251,12 @@ void main() {
 
     test('재고가 없는 후보는 더 싸도 뽑지 않는다', () async {
       final controller = await _load(slotService(cheapStock: 0), 'slot');
-      final item = controller.variants.first.items.first;
+      final item = _slotOf(controller);
 
-      expect(item.slotResolution?.code, 13);
+      expect(_codeOf(item.slotResolution), 13);
     });
 
-    test('구성 요소가 있는 후보는 합계로 비교한다', () async {
+    test('구성품이 있는 후보는 합계로 비교한다', () async {
       final service = FakeTradeMarketService(
         templates: {'slot': slotTemplate()},
         prices: {
@@ -259,22 +266,20 @@ void main() {
         },
       );
       // 장비 100 + 카프라스 2 × 300 = 700 > 단품 500
-      service.slotResolutions['weapon'] = [
-        TradeMarketTemplateItem(code: 11),
-        TradeMarketTemplateItem(
-          source: TradeMarketItemSource.derived,
-          customName: '카프라스 돌파 장비',
+      service.slotResolutions[_weapon] = [
+        TradeMarketCatalogItem(code: 11),
+        TradeMarketBundleItem(
           components: [
-            TradeMarketTemplateItem(code: 21),
-            TradeMarketTemplateItem(code: 22, quantity: 300),
+            TradeMarketCatalogItem(code: 21),
+            TradeMarketCatalogItem(code: 22, quantity: 300),
           ],
         ),
       ];
 
       final controller = await _load(service, 'slot');
-      final item = controller.variants.first.items.first;
+      final item = _slotOf(controller);
 
-      expect(item.slotResolution?.code, 11);
+      expect(_codeOf(item.slotResolution), 11);
       expect(item.totalCost, 1000);
     });
   });

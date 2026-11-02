@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:karanda/enums/bdo_region.dart';
 import 'package:karanda/model/trade_market_template.dart';
+import 'package:karanda/service/trade_market_service.dart';
 import 'package:karanda/ui/core/theme/dimens.dart';
 import 'package:karanda/ui/core/ui/bdo_item_image.dart';
 import 'package:karanda/ui/core/ui/karanda_app_bar.dart';
@@ -11,7 +12,7 @@ import 'package:karanda/ui/core/ui/loading_indicator.dart';
 import 'package:karanda/ui/core/ui/page_base.dart';
 import 'package:karanda/ui/core/ui/snack_bar_kit.dart';
 import 'package:karanda/ui/trade_market/templates/controllers/trade_market_template_view_controller.dart';
-import 'package:karanda/utils/extension/build_context_extension.dart';
+import 'package:karanda/ui/trade_market/templates/widgets/trade_market_template_text.dart';
 import 'package:karanda/utils/extension/go_router_extension.dart';
 import 'package:karanda/utils/extension/int_extension.dart';
 import 'package:provider/provider.dart';
@@ -30,16 +31,6 @@ class TradeMarketTemplateViewPage extends StatelessWidget {
     required this.region,
   });
 
-  /// 빌트인의 `name`은 i18n 키다. 사용자 템플릿은 사용자가 붙인 이름을 그대로 쓴다.
-  static String templateName(
-    BuildContext context,
-    TradeMarketTemplate template,
-  ) {
-    return template.isBuiltIn
-        ? context.tr("trade market.${template.id}")
-        : template.name;
-  }
-
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
@@ -55,17 +46,21 @@ class TradeMarketTemplateViewPage extends StatelessWidget {
             appBar: KarandaAppBar(
               title: template == null
                   ? context.tr("trade market.templates.template")
-                  : templateName(context, template),
+                  : template.name.resolve(context),
               icon: FontAwesomeIcons.scaleUnbalanced,
               actions: [
-                if (template != null && controller.isBuiltIn)
+                if (template != null &&
+                    controller.isBuiltIn &&
+                    TradeMarketService.userTemplatesEnabled)
                   IconButton(
                     icon: const Icon(Icons.copy),
                     tooltip: context
                         .tr("trade market.templates.copy to my templates"),
                     onPressed: () => _copy(context, controller, template),
                   ),
-                if (template != null && !controller.isBuiltIn)
+                if (template != null &&
+                    !controller.isBuiltIn &&
+                    TradeMarketService.userTemplatesEnabled)
                   IconButton(
                     icon: const Icon(Icons.edit),
                     tooltip: context.tr("trade market.templates.edit template"),
@@ -88,8 +83,8 @@ class TradeMarketTemplateViewPage extends StatelessWidget {
     TradeMarketTemplateViewController controller,
     TradeMarketTemplate template,
   ) async {
-    final name = templateName(context, template);
-    final id = await controller.copyToMyTemplates(name);
+    final name = template.name.resolve(context);
+    final id = await controller.copyToMyTemplates();
     if (id == null || !context.mounted) {
       return;
     }
@@ -194,40 +189,21 @@ class _UnitPriceBody extends StatelessWidget {
     );
   }
 
-  /// 빌트인은 "결정 1개당 {}"처럼 고유 문구를 갖는다.
-  /// 사용자가 만든 단가 비교형 템플릿에는 그 문구가 없으므로 일반 문구로 대체한다.
-  String _efficiencyKey() =>
-      "trade market.${controller.template!.id}Efficiency";
-
-  bool get _hasEfficiencyText {
-    if (!controller.isBuiltIn) {
-      return false;
+  /// 단가 문구. 빌트인은 "결정 1개당 {}"처럼 고유 문구를 갖고(복제본도 유지),
+  /// 문구가 없는 템플릿은 일반 문구를 쓴다.
+  String _unitText(BuildContext context, String value) {
+    final label = controller.template!.unitLabel;
+    if (label != null) {
+      return label.resolve(context, args: [value]);
     }
-    final key = _efficiencyKey();
-    return key.tr() != key;
+    return context.tr("trade market.templates.unit price each", args: [value]);
   }
 
-  String _unitPriceLabel(BuildContext context) {
-    if (_hasEfficiencyText) {
-      return _efficiencyKey().tr(args: const [""]).trim();
-    }
-    return context
-        .tr("trade market.templates.unit price each", args: const [""])
-        .trim();
-  }
+  String _unitPriceLabel(BuildContext context) => _unitText(context, "").trim();
 
   String? _unitPriceText(BuildContext context, TradeMarketTemplateItem item) {
     final unit = controller.unitPriceOf(item);
-    if (unit == null) {
-      return null;
-    }
-    if (_hasEfficiencyText) {
-      return _efficiencyKey().tr(args: [unit.format()]);
-    }
-    return context.tr(
-      "trade market.templates.unit price each",
-      args: [unit.format()],
-    );
+    return unit == null ? null : _unitText(context, unit.format());
   }
 }
 
@@ -406,7 +382,7 @@ class _VariantCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    _variantName(context),
+                    variant.name.resolve(context),
                     style: TextTheme.of(context).titleMedium,
                   ),
                 ),
@@ -448,12 +424,6 @@ class _VariantCard extends StatelessWidget {
       ),
     );
   }
-
-  /// 빌트인 제작법 이름은 i18n 키다.
-  String _variantName(BuildContext context) {
-    final name = variant.name;
-    return name.tr() == name ? name : name.tr();
-  }
 }
 
 /// 제작법 안의 재료 한 줄. 슬롯이면 후보 중 최저가로 뽑힌 아이템을 보여준다.
@@ -470,8 +440,7 @@ class _RecipeItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolved = item.slotResolution;
-    final candidates = controller.slotCandidates[item] ?? const [];
+    final item = this.item;
     final cost = item.totalCost;
     final inStock = controller.inStock(item);
     return Opacity(
@@ -485,18 +454,22 @@ class _RecipeItemRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("${_name(context)} × ${item.quantity}"),
-                  if (item.slot != null)
+                  Text(
+                      "${tradeMarketTemplateItemName(context, item)} × ${item.quantity}"),
+                  if (item is TradeMarketSlotItem)
                     Text(
-                      resolved == null
+                      item.slotResolution == null
                           ? context.tr("trade market.templates.no candidate")
                           : context.tr(
                               "trade market.templates.cheapest of candidates",
-                              args: [candidates.length.toString()],
+                              args: [
+                                (controller.slotCandidates[item]?.length ?? 0)
+                                    .toString()
+                              ],
                             ),
                       style: TextTheme.of(context).bodySmall,
                     )
-                  else if (!item.needsMarketPrice)
+                  else if (!_isMarketItem(item))
                     Text(
                       context.tr("trade market.templates.off market"),
                       style: TextTheme.of(context).bodySmall,
@@ -510,29 +483,11 @@ class _RecipeItemRow extends StatelessWidget {
       ),
     );
   }
-
-  String _name(BuildContext context) {
-    // 슬롯은 자리 이름 대신 실제로 골라진 아이템 이름을 보여준다.
-    final resolved = item.slotResolution;
-    if (resolved != null) {
-      return _nameOf(context, resolved);
-    }
-    final slot = item.slot;
-    if (slot != null) {
-      return slot.label.tr() == slot.label ? slot.label : slot.label.tr();
-    }
-    return _nameOf(context, item);
-  }
-
-  String _nameOf(BuildContext context, TradeMarketTemplateItem target) {
-    final code = target.code;
-    if (code == null) {
-      final name = target.customName ?? "";
-      return name.tr() == name ? name : name.tr();
-    }
-    return context.itemName(code.toString(), target.enhancementLevel);
-  }
 }
+
+/// 거래소 시세로 가격이 정해지는 아이템인지. 아니면 "거래소 외" 표시를 붙인다.
+bool _isMarketItem(TradeMarketTemplateItem item) =>
+    item is TradeMarketCatalogItem && item.tradable;
 
 /// 계산 조건(숙련도·수수료)을 화면에 노출한다.
 /// 조건이 안 보이면 수치가 이상할 때 원인을 찾을 수 없다.
@@ -889,7 +844,10 @@ class _ItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final code = item.code;
+    final catalog = switch (item) {
+      TradeMarketCatalogItem catalog => catalog,
+      _ => null,
+    };
     final scheme = Theme.of(context).colorScheme;
     return Opacity(
       // 못 사는 항목이 시선을 끌지 않도록 행 전체를 흐리게 한다.
@@ -899,25 +857,25 @@ class _ItemTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           contentPadding: Dimens.listTileContentsPadding(),
-          leading: code == null
+          leading: catalog == null
               ? const SizedBox(
                   width: 44,
                   height: 44,
                   child: Icon(Icons.help_outline),
                 )
               : BdoItemImage(
-                  code: code.toString(),
-                  enhancementLevel: item.enhancementLevel,
+                  code: catalog.code.toString(),
+                  enhancementLevel: catalog.enhancementLevel,
                 ),
           title: Row(
             children: [
               Flexible(
                 child: Text(
-                  "${_name(context)} × ${item.quantity}",
+                  "${tradeMarketTemplateItemName(context, item)} × ${item.quantity}",
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (!item.needsMarketPrice) ...[
+              if (!_isMarketItem(item)) ...[
                 const SizedBox(width: 6),
                 _Badge(label: context.tr("trade market.templates.off market")),
               ],
@@ -933,24 +891,15 @@ class _ItemTile extends StatelessWidget {
                       ),
                 ),
           trailing: _trailing(context),
-          onTap: code == null
+          onTap: catalog == null
               ? null
               : () {
-                  context.goWithGa("/trade-market/${region.name}/detail/$code");
+                  context.goWithGa(
+                      "/trade-market/${region.name}/detail/${catalog.code}");
                 },
         ),
       ),
     );
-  }
-
-  String _name(BuildContext context) {
-    final code = item.code;
-    if (code == null) {
-      // 빌트인의 사용자 정의 아이템 이름은 i18n 키로 들어온다.
-      final name = item.customName ?? "";
-      return name.tr() == name ? name : name.tr();
-    }
-    return context.itemName(code.toString(), item.enhancementLevel);
   }
 
   Widget? _trailing(BuildContext context) {
@@ -964,13 +913,13 @@ class _ItemTile extends StatelessWidget {
       children: [
         Text(value.format()),
         // 싸도 물량이 없으면 못 사므로 재고는 항상 보여준다.
-        if (item.needsMarketPrice)
+        if (item case TradeMarketCatalogItem(tradable: true, :final marketPrice))
           Text(
             inStock
                 ? context.tr(
                     "trade market.templates.stock and yield",
                     namedArgs: {
-                      "stock": (item.marketPrice?.currentStock ?? 0).format(),
+                      "stock": (marketPrice?.currentStock ?? 0).format(),
                       "yield": item.yieldAmount.toString(),
                     },
                   )

@@ -21,7 +21,6 @@ enum TradeMarketTemplateType {
   static TradeMarketTemplateType fromName(String? name) {
     return TradeMarketTemplateType.values.firstWhere(
       (type) => type.name == name,
-      // 타입 도입 이전에 저장된 템플릿은 모두 차익형이었다.
       orElse: () => TradeMarketTemplateType.profit,
     );
   }
@@ -38,26 +37,6 @@ enum TradeMarketLifeskill {
     return TradeMarketLifeskill.values.firstWhere(
       (value) => value.name == name,
       orElse: () => TradeMarketLifeskill.none,
-    );
-  }
-}
-
-/// 아이템 가격의 출처.
-enum TradeMarketItemSource {
-  /// 거래소 거래 가능. 최신가를 조회한다.
-  market,
-
-  /// 거래소에 없지만 구성 요소로 가격을 계산할 수 있는 아이템.
-  /// (예: 카프라스 돌파 우두머리 무기 = 동 우두머리 무기 + 카프라스의 돌 × N)
-  derived,
-
-  /// 거래소에도 없고 계산도 불가능한 아이템. 기본값 또는 사용자 입력 가격을 쓴다.
-  offMarket;
-
-  static TradeMarketItemSource fromName(String? name) {
-    return TradeMarketItemSource.values.firstWhere(
-      (value) => value.name == name,
-      orElse: () => TradeMarketItemSource.market,
     );
   }
 }
@@ -176,36 +155,57 @@ class TradeMarketTaxOption {
   }
 }
 
-/// 후보 여럿 중 **총원가가 가장 싼 것을 앱이 자동으로 고르는** 자리.
+/// 템플릿 화면에 보이는 글자. 번역 키인지 사용자가 쓴 글자인지를 **타입으로** 구분한다.
 ///
-/// 군왕 무기는 자기 클래스 장비를 쓸 필요가 없고 카테고리만 맞으면 되므로,
-/// 사용자가 무기 종류를 고르는 대신 카테고리 전체를 조회해 최저가를 찾는다.
-class TradeMarketItemSlot {
-  /// 표시 이름(빌트인은 i18n 키).
-  final String label;
-  final List<TradeMarketSlotCandidate> candidates;
+/// 문자열 하나에 둘을 섞으면 화면이 `tr()`로 찔러봐야 구분할 수 있다(없는 키 경고,
+/// 사용자 글자가 우연히 키와 같으면 번역문으로 바뀌는 문제). 표시는 UI의 `resolve` 확장 한 곳에서만 한다.
+///
+/// JSON: 번역 키는 `{"key": "..."}`, 사용자 글자는 문자열 그대로.
+sealed class TemplateText {
+  const TemplateText();
 
-  const TradeMarketItemSlot({
-    this.label = "",
-    this.candidates = const [],
-  });
-
-  factory TradeMarketItemSlot.fromJson(Map json) {
-    return TradeMarketItemSlot(
-      label: json["label"] ?? "",
-      candidates: (json["candidates"] as List?)
-              ?.map((item) => TradeMarketSlotCandidate.fromJson(item))
-              .toList() ??
-          const [],
-    );
+  factory TemplateText.fromJson(Object? json) {
+    if (json is Map) {
+      return TemplateTextKey(json["key"] as String);
+    }
+    return TemplateTextLiteral(json as String? ?? "");
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      "label": label,
-      "candidates": candidates.map((item) => item.toJson()).toList(),
-    };
-  }
+  Object toJson();
+}
+
+/// 빌트인이 담는 번역 키. 복제본도 키를 그대로 가지므로 앱 언어를 따라간다.
+final class TemplateTextKey extends TemplateText {
+  final String key;
+
+  const TemplateTextKey(this.key);
+
+  @override
+  Object toJson() => {"key": key};
+
+  @override
+  bool operator ==(Object other) =>
+      other is TemplateTextKey && other.key == key;
+
+  @override
+  int get hashCode => Object.hash(TemplateTextKey, key);
+}
+
+/// 사용자가 직접 쓴 글자. 번역하지 않는다.
+final class TemplateTextLiteral extends TemplateText {
+  final String text;
+
+  const TemplateTextLiteral(this.text);
+
+  @override
+  Object toJson() => text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TemplateTextLiteral && other.text == text;
+
+  @override
+  int get hashCode => Object.hash(TemplateTextLiteral, text);
 }
 
 /// 슬롯 후보 한 묶음. 카탈로그에서 실제 아이템 목록으로 펼쳐진다.
@@ -254,92 +254,67 @@ class TradeMarketSlotCandidate {
   }
 }
 
-/// 템플릿에 담기는 아이템 한 줄.
+/// 템플릿에 담기는 아이템 한 줄. 종류마다 가격·이름을 얻는 방법이 달라 타입을 나눈다.
 ///
-/// 거래소 아이템뿐 아니라 거래 불가 아이템(사용자가 직접 이름·가격을 입력한 것 포함)과
-/// 구성 요소로 가격을 계산하는 아이템까지 같은 모델로 표현한다.
-class TradeMarketTemplateItem {
-  final TradeMarketItemSource source;
-
-  /// 아이템 코드. 카탈로그에 없는 사용자 정의 아이템은 null.
-  final int? code;
-
-  /// [code]가 null일 때의 표시 이름. 빌트인 템플릿은 i18n 키를 담는다.
-  final String? customName;
-
-  final int enhancementLevel;
-
+/// - [TradeMarketCatalogItem]: 카탈로그 아이템(이름은 코드로 찾는다)
+/// - [TradeMarketCustomItem]: 카탈로그에 없어 이름·가격을 직접 정한 아이템
+/// - [TradeMarketBundleItem]: 구성품 가격의 합으로 계산하는 아이템
+/// - [TradeMarketSlotItem]: 후보 중 최저가를 앱이 고르는 자리
+///
+/// JSON은 `kind`로 종류를 구분한다.
+sealed class TradeMarketTemplateItem {
   /// 필요 수량. `shoppingList`·`profit`·`recipeCompare`에서 사용한다.
   final int quantity;
 
   /// 이 아이템 1개가 만들어 내는 산출량. `unitPrice`에서 사용한다.
   final int yieldAmount;
 
-  /// [TradeMarketItemSource.offMarket] 아이템의 가격.
-  /// 빌트인이 제공하는 기본값이거나 사용자가 입력한 값이다.
-  final int? offMarketPrice;
-
-  /// [TradeMarketItemSource.derived] 아이템의 구성 요소.
-  ///
-  /// 깊이는 1단계로 제한한다 — 여기에 다시 `derived`를 넣지 않는다.
-  /// 중첩을 허용하면 조회가 반복되고 순환 참조 위험이 생긴다.
-  final List<TradeMarketTemplateItem> components;
-
   /// `profit`에서만 유효하다.
   final TradeMarketTemplateItemRole role;
 
-  /// 최저가 슬롯. 지정되면 [code]/[customName] 대신 후보 중 최저 총원가가 쓰인다.
-  final TradeMarketItemSlot? slot;
-
-  /// 조회한 거래소 최신가. 영속되지 않는 런타임 값.
-  TradeMarketPriceData? marketPrice;
-
-  /// 슬롯에서 최저가로 뽑힌 후보. 영속되지 않는 런타임 값.
-  TradeMarketTemplateItem? slotResolution;
-
   TradeMarketTemplateItem({
-    this.source = TradeMarketItemSource.market,
-    this.code,
-    this.customName,
-    this.enhancementLevel = 0,
     this.quantity = 1,
     this.yieldAmount = 1,
-    this.offMarketPrice,
-    this.components = const [],
     this.role = TradeMarketTemplateItemRole.material,
-    this.slot,
   });
 
-  /// 최신가 조회 키. 코드가 없는 사용자 정의 아이템은 null.
-  String? get key => code == null ? null : "${code}_$enhancementLevel";
-
-  /// 거래소 조회가 필요한 아이템인지. `offMarket`은 조회 대상에서 제외한다.
-  /// 슬롯은 후보를 따로 펼쳐 조회하므로 자기 자신은 대상이 아니다.
-  bool get needsMarketPrice =>
-      slot == null && source == TradeMarketItemSource.market;
+  factory TradeMarketTemplateItem.fromJson(Map json) {
+    final quantity = json["quantity"] as int? ?? 1;
+    final yieldAmount = json["yield amount"] as int? ?? 1;
+    final role = TradeMarketTemplateItemRole.fromName(json["role"]);
+    return switch (json["kind"]) {
+      "custom" => TradeMarketCustomItem(
+          name: TemplateText.fromJson(json["name"]),
+          price: json["price"],
+          quantity: quantity,
+          yieldAmount: yieldAmount,
+          role: role,
+        ),
+      "bundle" => TradeMarketBundleItem(
+          name: json["name"] == null ? null : TemplateText.fromJson(json["name"]),
+          components: (json["components"] as List)
+              .map((item) => TradeMarketCatalogItem.fromJson(item))
+              .toList(),
+          quantity: quantity,
+          yieldAmount: yieldAmount,
+          role: role,
+        ),
+      "slot" => TradeMarketSlotItem(
+          label: TemplateText.fromJson(json["label"]),
+          candidates: (json["candidates"] as List)
+              .map((item) => TradeMarketSlotCandidate.fromJson(item))
+              .toList(),
+          quantity: quantity,
+          yieldAmount: yieldAmount,
+          role: role,
+        ),
+      "catalog" => TradeMarketCatalogItem.fromJson(json),
+      _ => throw FormatException("Unknown template item kind: ${json["kind"]}"),
+    };
+  }
 
   /// 아이템 1개 가격. 아직 조회되지 않았으면 null.
-  int? get unitCost {
-    if (slot != null) {
-      return slotResolution?.totalCost;
-    }
-    switch (source) {
-      case TradeMarketItemSource.market:
-        return marketPrice?.price;
-      case TradeMarketItemSource.offMarket:
-        return offMarketPrice;
-      case TradeMarketItemSource.derived:
-        int total = 0;
-        for (final component in components) {
-          final cost = component.totalCost;
-          if (cost == null) {
-            return null;
-          }
-          total += cost;
-        }
-        return total;
-    }
-  }
+  int? get unitCost;
 
   /// 수량까지 반영한 가격. 아직 조회되지 않았으면 null.
   int? get totalCost {
@@ -347,56 +322,184 @@ class TradeMarketTemplateItem {
     return unit == null ? null : unit * quantity;
   }
 
-  /// 조회가 필요한 모든 아이템(구성 요소 포함)을 평탄화해 반환한다.
-  /// 한 템플릿의 모든 코드를 모아 최신가를 **한 번에** 조회하기 위한 것이다.
-  Iterable<TradeMarketTemplateItem> get flattened sync* {
-    yield this;
-    for (final component in components) {
-      yield* component.flattened;
-    }
-  }
+  /// 거래소 최신가 조회가 필요한 카탈로그 아이템(구성품 포함).
+  /// 한 템플릿의 모든 코드를 모아 **한 번에** 조회하기 위한 것이다.
+  /// 슬롯은 후보를 따로 펼쳐 조회하므로 비어 있다.
+  Iterable<TradeMarketCatalogItem> get marketTargets;
 
-  factory TradeMarketTemplateItem.fromJson(Map json) {
-    return TradeMarketTemplateItem(
-      source: TradeMarketItemSource.fromName(json["source"]),
+  Map<String, dynamic> toJson();
+
+  Map<String, dynamic> _commonJson(String kind) => {
+        "kind": kind,
+        "quantity": quantity,
+        "yield amount": yieldAmount,
+        "role": role.name,
+      };
+}
+
+/// 카탈로그 아이템. 거래 가능하면 시세를, 거래 불가면 사용자가 넣은 가격을 쓴다.
+final class TradeMarketCatalogItem extends TradeMarketTemplateItem {
+  final int code;
+  final int enhancementLevel;
+
+  /// 거래소에서 살 수 있는지. 아니면 [manualPrice]를 쓴다.
+  final bool tradable;
+
+  /// 거래 불가 아이템의 가격. 시세가 없으므로 사용자가 직접 넣는다.
+  final int? manualPrice;
+
+  /// 조회한 거래소 최신가. 영속되지 않는 런타임 값.
+  TradeMarketPriceData? marketPrice;
+
+  TradeMarketCatalogItem({
+    required this.code,
+    this.enhancementLevel = 0,
+    this.tradable = true,
+    this.manualPrice,
+    super.quantity,
+    super.yieldAmount,
+    super.role,
+  });
+
+  factory TradeMarketCatalogItem.fromJson(Map json) {
+    return TradeMarketCatalogItem(
       code: json["code"],
-      customName: json["custom name"],
       enhancementLevel: json["enhancement level"] ?? 0,
-      // 타입 도입 이전에는 수량·산출량을 구분 없이 `value` 하나로 저장했다.
-      quantity: json["quantity"] ?? json["value"] ?? 1,
-      yieldAmount: json["yield amount"] ?? json["value"] ?? 1,
-      offMarketPrice: json["off market price"],
-      components: (json["components"] as List?)
-              ?.map((item) => TradeMarketTemplateItem.fromJson(item))
-              .toList() ??
-          const [],
+      tradable: json["tradable"] ?? true,
+      manualPrice: json["manual price"],
+      quantity: json["quantity"] ?? 1,
+      yieldAmount: json["yield amount"] ?? 1,
       role: TradeMarketTemplateItemRole.fromName(json["role"]),
-      slot: json["slot"] == null
-          ? null
-          : TradeMarketItemSlot.fromJson(json["slot"]),
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      "source": source.name,
-      "code": code,
-      "custom name": customName,
-      "enhancement level": enhancementLevel,
-      "quantity": quantity,
-      "yield amount": yieldAmount,
-      "off market price": offMarketPrice,
-      "components": components.map((item) => item.toJson()).toList(),
-      "role": role.name,
-      "slot": slot?.toJson(),
-    };
+  /// 최신가 조회 키.
+  String get key => "${code}_$enhancementLevel";
+
+  @override
+  int? get unitCost => tradable ? marketPrice?.price : manualPrice;
+
+  @override
+  Iterable<TradeMarketCatalogItem> get marketTargets =>
+      tradable ? [this] : const [];
+
+  @override
+  Map<String, dynamic> toJson() => {
+        ..._commonJson("catalog"),
+        "code": code,
+        "enhancement level": enhancementLevel,
+        "tradable": tradable,
+        "manual price": manualPrice,
+      };
+}
+
+/// 카탈로그에 없는 아이템. 이름과 가격을 직접 정한다.
+final class TradeMarketCustomItem extends TradeMarketTemplateItem {
+  final TemplateText name;
+
+  /// 빌트인이 제공하는 기본값이거나 사용자가 입력한 값.
+  final int? price;
+
+  TradeMarketCustomItem({
+    required this.name,
+    this.price,
+    super.quantity,
+    super.yieldAmount,
+    super.role,
+  });
+
+  @override
+  int? get unitCost => price;
+
+  @override
+  Iterable<TradeMarketCatalogItem> get marketTargets => const [];
+
+  @override
+  Map<String, dynamic> toJson() => {
+        ..._commonJson("custom"),
+        "name": name.toJson(),
+        "price": price,
+      };
+}
+
+/// 거래소에 없지만 구성품으로 가격을 계산할 수 있는 아이템.
+/// (예: 카프라스 돌파 우두머리 무기 = 동 우두머리 무기 + 카프라스의 돌 × N)
+///
+/// 구성품은 카탈로그 아이템만 받는다. 중첩을 허용하면 조회가 반복되고 순환 참조 위험이 생긴다.
+final class TradeMarketBundleItem extends TradeMarketTemplateItem {
+  /// 표시 이름. null이면 첫 구성품의 이름을 쓴다(슬롯이 만든 카프라스 후보).
+  final TemplateText? name;
+  final List<TradeMarketCatalogItem> components;
+
+  TradeMarketBundleItem({
+    this.name,
+    required this.components,
+    super.quantity,
+    super.yieldAmount,
+    super.role,
+  });
+
+  @override
+  int? get unitCost {
+    int total = 0;
+    for (final component in components) {
+      final cost = component.totalCost;
+      if (cost == null) {
+        return null;
+      }
+      total += cost;
+    }
+    return total;
   }
+
+  @override
+  Iterable<TradeMarketCatalogItem> get marketTargets =>
+      components.expand((component) => component.marketTargets);
+
+  @override
+  Map<String, dynamic> toJson() => {
+        ..._commonJson("bundle"),
+        "name": name?.toJson(),
+        "components": components.map((item) => item.toJson()).toList(),
+      };
+}
+
+/// 후보 여럿 중 **총원가가 가장 싼 것을 앱이 자동으로 고르는** 자리.
+///
+/// 군왕 무기는 자기 클래스 장비를 쓸 필요가 없고 카테고리만 맞으면 되므로,
+/// 사용자가 무기 종류를 고르는 대신 카테고리 전체를 조회해 최저가를 찾는다.
+final class TradeMarketSlotItem extends TradeMarketTemplateItem {
+  final TemplateText label;
+  final List<TradeMarketSlotCandidate> candidates;
+
+  /// 최저가로 뽑힌 후보(카탈로그 또는 카프라스 번들). 영속되지 않는 런타임 값.
+  TradeMarketTemplateItem? slotResolution;
+
+  TradeMarketSlotItem({
+    required this.label,
+    this.candidates = const [],
+    super.quantity,
+    super.yieldAmount,
+    super.role,
+  });
+
+  @override
+  int? get unitCost => slotResolution?.totalCost;
+
+  @override
+  Iterable<TradeMarketCatalogItem> get marketTargets => const [];
+
+  @override
+  Map<String, dynamic> toJson() => {
+        ..._commonJson("slot"),
+        "label": label.toJson(),
+        "candidates": candidates.map((item) => item.toJson()).toList(),
+      };
 }
 
 /// `recipeCompare`에서 비교 대상이 되는 제작법 하나.
 class TradeMarketRecipeVariant {
-  /// 표시 이름. 빌트인은 i18n 키를 담는다.
-  final String name;
+  final TemplateText name;
   final List<TradeMarketTemplateItem> items;
 
   const TradeMarketRecipeVariant({
@@ -406,7 +509,7 @@ class TradeMarketRecipeVariant {
 
   factory TradeMarketRecipeVariant.fromJson(Map json) {
     return TradeMarketRecipeVariant(
-      name: json["name"] ?? "",
+      name: TemplateText.fromJson(json["name"]),
       items: (json["items"] as List?)
               ?.map((item) => TradeMarketTemplateItem.fromJson(item))
               .toList() ??
@@ -416,20 +519,22 @@ class TradeMarketRecipeVariant {
 
   Map<String, dynamic> toJson() {
     return {
-      "name": name,
+      "name": name.toJson(),
       "items": items.map((item) => item.toJson()).toList(),
     };
   }
 }
 
 class TradeMarketTemplate {
-  /// 빌트인은 에셋 키(`melody_of_stars` 등), 사용자 생성은 uuid v7.
-  /// 빌트인 키가 곧 i18n 키이자 라우트 경로가 된다.
+  /// 빌트인은 에셋 키(`melody_of_stars` 등)로 라우트 경로가 된다. 사용자 생성은 uuid v7.
   final String id;
-  final String name;
+  final TemplateText name;
   final TradeMarketTemplateType type;
   final TradeMarketTaxOption tax;
   final TradeMarketLifeskill lifeskill;
+
+  /// 단가 비교형의 단가 문구("결정 1개당 {}"). 없으면 일반 문구를 쓴다.
+  final TemplateText? unitLabel;
 
   /// `recipeCompare`를 제외한 타입의 아이템 목록.
   final List<TradeMarketTemplateItem> items;
@@ -447,6 +552,7 @@ class TradeMarketTemplate {
     this.type = TradeMarketTemplateType.profit,
     this.tax = const TradeMarketTaxOption(),
     this.lifeskill = TradeMarketLifeskill.none,
+    this.unitLabel,
     this.items = const [],
     this.variants = const [],
     this.isBuiltIn = false,
@@ -461,29 +567,25 @@ class TradeMarketTemplate {
       .toList();
 
   /// 템플릿 전체에서 최신가 조회가 필요한 아이템.
-  /// 구성 요소와 제작법까지 모두 훑어 **한 번의 배치 조회**로 처리하기 위한 목록이다.
-  List<TradeMarketTemplateItem> get marketItems {
-    final result = <TradeMarketTemplateItem>[];
-    for (final item in items) {
-      result.addAll(item.flattened.where((item) => item.needsMarketPrice));
-    }
-    for (final variant in variants) {
-      for (final item in variant.items) {
-        result.addAll(item.flattened.where((item) => item.needsMarketPrice));
-      }
-    }
-    return result;
-  }
+  /// 구성품과 제작법까지 모두 훑어 **한 번의 배치 조회**로 처리하기 위한 목록이다.
+  List<TradeMarketCatalogItem> get marketItems => [
+        for (final item in items) ...item.marketTargets,
+        for (final variant in variants)
+          for (final item in variant.items) ...item.marketTargets,
+      ];
 
   factory TradeMarketTemplate.fromJson(Map json, {bool isBuiltIn = false}) {
     return TradeMarketTemplate(
       id: json["id"],
-      name: json["name"],
+      name: TemplateText.fromJson(json["name"]),
       type: TradeMarketTemplateType.fromName(json["type"]),
       tax: json["tax"] == null
           ? const TradeMarketTaxOption()
           : TradeMarketTaxOption.fromJson(json["tax"]),
       lifeskill: TradeMarketLifeskill.fromName(json["lifeskill"]),
+      unitLabel: json["unit label"] == null
+          ? null
+          : TemplateText.fromJson(json["unit label"]),
       items: (json["items"] as List?)
               ?.map((item) => TradeMarketTemplateItem.fromJson(item))
               .toList() ??
@@ -500,22 +602,25 @@ class TradeMarketTemplate {
   Map<String, dynamic> toJson() {
     return {
       "id": id,
-      "name": name,
+      "name": name.toJson(),
       "type": type.name,
       "tax": tax.toJson(),
       "lifeskill": lifeskill.name,
+      "unit label": unitLabel?.toJson(),
       "items": items.map((item) => item.toJson()).toList(),
       "variants": variants.map((variant) => variant.toJson()).toList(),
     };
   }
 
   /// 빌트인을 "내 템플릿"으로 복제한다. 새 id를 받고 편집 가능해진다.
-  TradeMarketTemplate copyAsUserTemplate({required String name}) {
+  /// 번역 키([TemplateTextKey])는 그대로 옮기므로 복제본도 앱 언어를 따라간다.
+  TradeMarketTemplate copyAsUserTemplate({required TemplateText name}) {
     return TradeMarketTemplate(
       name: name,
       type: type,
       tax: tax,
       lifeskill: lifeskill,
+      unitLabel: unitLabel,
       items: items
           .map((item) => TradeMarketTemplateItem.fromJson(item.toJson()))
           .toList(),

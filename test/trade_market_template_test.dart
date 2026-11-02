@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karanda/data_source/trade_market_data_source.dart';
 import 'package:karanda/model/trade_market_price_data.dart';
 import 'package:karanda/model/trade_market_template.dart';
+import 'package:karanda/service/trade_market_service.dart';
 
 TradeMarketPriceData _price(int code, int price, {int enhancementLevel = 0}) {
   return TradeMarketPriceData(
@@ -17,55 +18,83 @@ TradeMarketPriceData _price(int code, int price, {int enhancementLevel = 0}) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('구 형식 템플릿 마이그레이션', () {
-    // 타입 도입 이전 저장 형식. 수량이 `value` 하나에 담겨 있고 type/tax/lifeskill이 없다.
-    final legacyJson = {
-      "id": "legacy-id",
-      "name": "구 템플릿",
-      "items": [
-        {"code": 1, "enhancement level": 0, "value": 3, "role": "material"},
-        {"code": 2, "enhancement level": 2, "value": 1, "role": "result"},
-      ],
-    };
+  group('표시 글자(TemplateText)', () {
+    test('번역 키와 사용자 글자는 JSON 형태로 구분된다', () {
+      const key = TemplateTextKey("trade market.builtin.method 1");
+      const literal = TemplateTextLiteral("내 제작법");
 
-    test('type이 없으면 차익형으로 읽어 기존 동작을 유지한다', () {
-      final template = TradeMarketTemplate.fromJson(legacyJson);
-
-      expect(template.type, TradeMarketTemplateType.profit);
-      expect(template.id, "legacy-id");
-      expect(template.materials.length, 1);
-      expect(template.results.length, 1);
+      expect(key.toJson(), {"key": "trade market.builtin.method 1"});
+      expect(literal.toJson(), "내 제작법");
+      expect(TemplateText.fromJson(key.toJson()), key);
+      expect(TemplateText.fromJson(literal.toJson()), literal);
     });
 
-    test('value를 수량으로 읽는다', () {
-      final template = TradeMarketTemplate.fromJson(legacyJson);
+    test('키 문자열과 같은 사용자 글자도 사용자 글자로 남는다', () {
+      // 문자열만 보고 키인지 추측하지 않는다.
+      final text = TemplateText.fromJson("trade market.builtin.method 1");
 
-      expect(template.materials.first.quantity, 3);
-      expect(template.results.first.enhancementLevel, 2);
-    });
-
-    test('수수료는 미적용, 생활은 none으로 읽어 수치가 달라지지 않게 한다', () {
-      final template = TradeMarketTemplate.fromJson(legacyJson);
-
-      expect(template.tax.enabled, isFalse);
-      expect(template.lifeskill, TradeMarketLifeskill.none);
-    });
-
-    test('구 형식을 읽어 새 형식으로 저장해도 값이 보존된다', () {
-      final template = TradeMarketTemplate.fromJson(legacyJson);
-      final round = TradeMarketTemplate.fromJson(template.toJson());
-
-      expect(round.id, "legacy-id");
-      expect(round.name, "구 템플릿");
-      expect(round.type, TradeMarketTemplateType.profit);
-      expect(round.materials.first.quantity, 3);
-      expect(round.results.first.enhancementLevel, 2);
+      expect(text, isA<TemplateTextLiteral>());
     });
   });
 
-  group('아이템 출처별 가격 계산', () {
-    test('market 아이템은 조회된 최신가를 쓴다', () {
-      final item = TradeMarketTemplateItem(code: 1, quantity: 3)
+  group('아이템 종류별 JSON', () {
+    test('종류와 값이 왕복 후에도 보존된다', () {
+      final template = TradeMarketTemplate(
+        id: "round",
+        name: const TemplateTextLiteral("왕복"),
+        type: TradeMarketTemplateType.profit,
+        items: [
+          TradeMarketCatalogItem(code: 1, enhancementLevel: 2, quantity: 3),
+          TradeMarketCatalogItem(
+            code: 2,
+            tradable: false,
+            manualPrice: 70,
+            role: TradeMarketTemplateItemRole.result,
+          ),
+          TradeMarketCustomItem(
+              name: const TemplateTextLiteral("태초의 불꽃"), price: 500),
+          TradeMarketBundleItem(
+            name: const TemplateTextKey("trade market.builtin.twilight gem"),
+            components: [TradeMarketCatalogItem(code: 4918, quantity: 100)],
+          ),
+          TradeMarketSlotItem(
+            label: const TemplateTextKey("trade market.builtin.blackstar slot"),
+            candidates: const [
+              TradeMarketSlotCandidate(mainCategory: 1, prefixes: ["검은별"]),
+            ],
+          ),
+        ],
+      );
+
+      final round = TradeMarketTemplate.fromJson(template.toJson());
+
+      expect(round.name, const TemplateTextLiteral("왕복"));
+      final items = round.items;
+      expect(items[0], isA<TradeMarketCatalogItem>());
+      expect((items[0] as TradeMarketCatalogItem).enhancementLevel, 2);
+      expect(items[0].quantity, 3);
+      expect((items[1] as TradeMarketCatalogItem).tradable, isFalse);
+      expect((items[1] as TradeMarketCatalogItem).manualPrice, 70);
+      expect(items[1].role, TradeMarketTemplateItemRole.result);
+      expect((items[2] as TradeMarketCustomItem).price, 500);
+      expect((items[3] as TradeMarketBundleItem).name,
+          const TemplateTextKey("trade market.builtin.twilight gem"));
+      expect((items[3] as TradeMarketBundleItem).components.single.code, 4918);
+      expect((items[4] as TradeMarketSlotItem).candidates.single.prefixes,
+          ["검은별"]);
+    });
+
+    test('모르는 종류는 조용히 다른 종류로 읽지 않는다', () {
+      expect(
+        () => TradeMarketTemplateItem.fromJson({"kind": "unknown"}),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('아이템 종류별 가격 계산', () {
+    test('거래 가능 아이템은 조회된 최신가를 쓴다', () {
+      final item = TradeMarketCatalogItem(code: 1, quantity: 3)
         ..marketPrice = _price(1, 100);
 
       expect(item.unitCost, 100);
@@ -73,50 +102,59 @@ void main() {
     });
 
     test('조회 전에는 null이라 합계에서 구분할 수 있다', () {
-      final item = TradeMarketTemplateItem(code: 1, quantity: 3);
+      final item = TradeMarketCatalogItem(code: 1, quantity: 3);
 
       expect(item.unitCost, isNull);
       expect(item.totalCost, isNull);
     });
 
-    test('offMarket 아이템은 지정 가격을 쓰고 조회 대상에서 빠진다', () {
-      final item = TradeMarketTemplateItem(
-        source: TradeMarketItemSource.offMarket,
-        customName: "태초의 불꽃",
+    test('거래 불가 카탈로그 아이템은 직접 넣은 가격을 쓰고 조회 대상에서 빠진다', () {
+      final item = TradeMarketCatalogItem(
+        code: 3,
+        tradable: false,
+        manualPrice: 70,
         quantity: 2,
-        offMarketPrice: 500,
+      );
+
+      expect(item.unitCost, 70);
+      expect(item.marketTargets, isEmpty);
+    });
+
+    test('사용자 정의 아이템은 지정 가격을 쓰고 조회 대상에서 빠진다', () {
+      final item = TradeMarketCustomItem(
+        name: const TemplateTextLiteral("태초의 불꽃"),
+        quantity: 2,
+        price: 500,
       );
 
       expect(item.unitCost, 500);
       expect(item.totalCost, 1000);
-      expect(item.needsMarketPrice, isFalse);
-      expect(item.key, isNull);
+      expect(item.marketTargets, isEmpty);
     });
 
-    test('derived 아이템은 구성 요소 합계를 가격으로 쓴다', () {
+    test('번들은 구성품 합계를 가격으로 쓴다', () {
       // 황혼의 보석 = 마력의 파편 100 + 카프라스의 돌 20,000
-      final shard = TradeMarketTemplateItem(code: 4918, quantity: 100)
-        ..marketPrice = _price(4918, 10);
-      final caphras = TradeMarketTemplateItem(code: 721003, quantity: 20000)
-        ..marketPrice = _price(721003, 2);
-      final gem = TradeMarketTemplateItem(
-        source: TradeMarketItemSource.derived,
-        customName: "황혼의 보석",
+      final gem = TradeMarketBundleItem(
+        name: const TemplateTextLiteral("황혼의 보석"),
         quantity: 2,
-        components: [shard, caphras],
+        components: [
+          TradeMarketCatalogItem(code: 4918, quantity: 100)
+            ..marketPrice = _price(4918, 10),
+          TradeMarketCatalogItem(code: 721003, quantity: 20000)
+            ..marketPrice = _price(721003, 2),
+        ],
       );
 
       expect(gem.unitCost, 100 * 10 + 20000 * 2);
       expect(gem.totalCost, (100 * 10 + 20000 * 2) * 2);
     });
 
-    test('구성 요소 하나라도 조회 전이면 derived 가격도 null이다', () {
-      final gem = TradeMarketTemplateItem(
-        source: TradeMarketItemSource.derived,
+    test('구성품 하나라도 조회 전이면 번들 가격도 null이다', () {
+      final gem = TradeMarketBundleItem(
         components: [
-          TradeMarketTemplateItem(code: 4918, quantity: 100)
+          TradeMarketCatalogItem(code: 4918, quantity: 100)
             ..marketPrice = _price(4918, 10),
-          TradeMarketTemplateItem(code: 721003, quantity: 20000),
+          TradeMarketCatalogItem(code: 721003, quantity: 20000),
         ],
       );
 
@@ -125,23 +163,22 @@ void main() {
   });
 
   group('조회 대상 수집', () {
-    test('구성 요소와 제작법까지 훑어 한 번에 조회할 목록을 만든다', () {
+    test('구성품과 제작법까지 훑어 한 번에 조회할 목록을 만든다', () {
       final template = TradeMarketTemplate(
-        name: "군왕 보조무기",
+        name: const TemplateTextLiteral("군왕 보조무기"),
         type: TradeMarketTemplateType.recipeCompare,
         items: [
-          TradeMarketTemplateItem(
-            source: TradeMarketItemSource.derived,
+          TradeMarketBundleItem(
             components: [
-              TradeMarketTemplateItem(code: 4918, quantity: 100),
-              TradeMarketTemplateItem(code: 721003, quantity: 20000),
+              TradeMarketCatalogItem(code: 4918, quantity: 100),
+              TradeMarketCatalogItem(code: 721003, quantity: 20000),
             ],
           ),
         ],
         variants: [
           TradeMarketRecipeVariant(
-            name: "방법 1",
-            items: [TradeMarketTemplateItem(code: 715001, quantity: 2)],
+            name: const TemplateTextLiteral("방법 1"),
+            items: [TradeMarketCatalogItem(code: 715001, quantity: 2)],
           ),
         ],
       );
@@ -149,19 +186,18 @@ void main() {
       final codes = template.marketItems.map((item) => item.code).toList();
 
       expect(codes, containsAll([4918, 721003, 715001]));
-      // derived 부모 자신은 조회 대상이 아니다.
+      // 번들 자신은 조회 대상이 아니다.
       expect(template.marketItems.length, 3);
     });
 
-    test('offMarket 아이템은 조회 목록에서 빠진다', () {
+    test('거래소 밖 아이템은 조회 목록에서 빠진다', () {
       final template = TradeMarketTemplate(
-        name: "테스트",
+        name: const TemplateTextLiteral("테스트"),
         items: [
-          TradeMarketTemplateItem(code: 1),
-          TradeMarketTemplateItem(
-            source: TradeMarketItemSource.offMarket,
-            customName: "거래 불가",
-            offMarketPrice: 10,
+          TradeMarketCatalogItem(code: 1),
+          TradeMarketCustomItem(
+            name: const TemplateTextLiteral("거래 불가"),
+            price: 10,
           ),
         ],
       );
@@ -175,13 +211,14 @@ void main() {
     test('복제본은 새 id를 받고 편집 가능해진다', () {
       final builtIn = TradeMarketTemplate(
         id: "melody_of_stars",
-        name: "melody_of_stars",
+        name: const TemplateTextKey("trade market.melody_of_stars"),
         type: TradeMarketTemplateType.unitPrice,
-        items: [TradeMarketTemplateItem(code: 11609, yieldAmount: 5)],
+        items: [TradeMarketCatalogItem(code: 11609, yieldAmount: 5)],
         isBuiltIn: true,
       );
 
-      final copied = builtIn.copyAsUserTemplate(name: "내 별의 선율");
+      final copied = builtIn.copyAsUserTemplate(
+          name: const TemplateTextLiteral("내 별의 선율"));
 
       expect(copied.id, isNot("melody_of_stars"));
       expect(copied.isBuiltIn, isFalse);
@@ -189,17 +226,70 @@ void main() {
       expect(copied.items.first.yieldAmount, 5);
     });
 
-    test('복제본 아이템은 원본과 분리되어 런타임 가격을 공유하지 않는다', () {
+    test('복제본은 번역 키를 그대로 가져 앱 언어를 따라간다', () {
+      const unitLabel = TemplateTextKey("trade market.melody_of_starsEfficiency");
+      const variantName = TemplateTextKey("trade market.builtin.method 1");
+      const slotLabel = TemplateTextKey("trade market.builtin.blackstar slot");
       final builtIn = TradeMarketTemplate(
-        name: "원본",
-        items: [TradeMarketTemplateItem(code: 1)],
+        name: const TemplateTextKey("trade market.sovereign_main_weapon"),
+        type: TradeMarketTemplateType.recipeCompare,
+        unitLabel: unitLabel,
+        variants: [
+          TradeMarketRecipeVariant(
+            name: variantName,
+            items: [TradeMarketSlotItem(label: slotLabel)],
+          ),
+        ],
         isBuiltIn: true,
       );
 
-      final copied = builtIn.copyAsUserTemplate(name: "사본");
-      copied.items.first.marketPrice = _price(1, 100);
+      final copied = builtIn.copyAsUserTemplate(name: builtIn.name);
 
-      expect(builtIn.items.first.marketPrice, isNull);
+      expect(copied.name, builtIn.name);
+      expect(copied.unitLabel, unitLabel);
+      expect(copied.variants.single.name, variantName);
+      expect(
+          (copied.variants.single.items.single as TradeMarketSlotItem).label,
+          slotLabel);
+    });
+
+    test('복제본 아이템은 원본과 분리되어 런타임 가격을 공유하지 않는다', () {
+      final builtIn = TradeMarketTemplate(
+        name: const TemplateTextLiteral("원본"),
+        items: [TradeMarketCatalogItem(code: 1)],
+        isBuiltIn: true,
+      );
+
+      final copied =
+          builtIn.copyAsUserTemplate(name: const TemplateTextLiteral("사본"));
+      (copied.items.first as TradeMarketCatalogItem).marketPrice =
+          _price(1, 100);
+
+      expect((builtIn.items.first as TradeMarketCatalogItem).marketPrice,
+          isNull);
+    });
+  });
+
+  group('화면 노출', () {
+    test('숨긴 빌트인과 사용자 템플릿은 들어갈 수 없다', () {
+      expect(TradeMarketService.isTemplateAccessible('melody_of_stars'), isTrue);
+      for (final key in TradeMarketService.hiddenBuiltInTemplateKeys) {
+        expect(TradeMarketService.isTemplateAccessible(key), isFalse,
+            reason: key);
+      }
+      // 사용자 템플릿 id는 uuid다. 기능이 꺼져 있으면 막힌다.
+      expect(
+        TradeMarketService.isTemplateAccessible(
+            '01a196ea-bb57-7f92-959a-43d2610de9c9'),
+        TradeMarketService.userTemplatesEnabled,
+      );
+    });
+
+    test('숨긴 빌트인도 로직은 유지되어 에셋 목록에 남아 있다', () {
+      expect(
+        TradeMarketService.builtInTemplateKeys,
+        containsAll(TradeMarketService.hiddenBuiltInTemplateKeys),
+      );
     });
   });
 
@@ -207,12 +297,40 @@ void main() {
     // 실제 에셋을 읽어 구조가 깨지지 않았는지 확인한다.
     final dataSource = TradeMarketDataSource();
 
+    test('빌트인 8종이 모두 읽힌다', () async {
+      for (final key in const [
+        "melody_of_stars",
+        "dehkias_light",
+        "magical_lightstone_crystal",
+        "essence_of_dawn",
+        "sovereign_main_weapon",
+        "sovereign_sub_weapon",
+        "sovereign_awakening_weapon",
+        "crescent_incense_burner",
+      ]) {
+        final template = await dataSource.getBuiltInTemplate(key);
+        expect(template.name, TemplateTextKey("trade market.$key"),
+            reason: key);
+      }
+    });
+
+    test('배열 형식 빌트인은 단가 문구 키를 갖는다', () async {
+      final template = await dataSource.getBuiltInTemplate('melody_of_stars');
+
+      expect(template.unitLabel,
+          const TemplateTextKey("trade market.melody_of_starsEfficiency"));
+      expect(template.items.first, isA<TradeMarketCatalogItem>());
+    });
+
     test('군왕 주무기는 제작법 3종을 갖는다', () async {
-      final template = await dataSource.getBuiltInTemplate('sovereign_main_weapon');
+      final template =
+          await dataSource.getBuiltInTemplate('sovereign_main_weapon');
 
       expect(template.type, TradeMarketTemplateType.recipeCompare);
       expect(template.isBuiltIn, isTrue);
       expect(template.variants.length, 3);
+      expect(template.variants.first.name,
+          const TemplateTextKey("trade market.builtin.method 1"));
     });
 
     test('군왕 보조무기만 제작법이 4종이다', () async {
@@ -225,28 +343,33 @@ void main() {
     });
 
     test('방법 1은 검은별 무기 2개를 쓴다', () async {
-      final template = await dataSource.getBuiltInTemplate('sovereign_main_weapon');
-      final item = template.variants.first.items.single;
+      final template =
+          await dataSource.getBuiltInTemplate('sovereign_main_weapon');
+      final item = template.variants.first.items.single as TradeMarketSlotItem;
 
-      expect(item.slot, isNotNull);
       expect(item.quantity, 2);
-      expect(item.slot!.candidates.single.prefixes, ['검은별']);
-      expect(item.slot!.candidates.single.enhancementLevel, 20);
+      expect(item.label,
+          const TemplateTextKey("trade market.builtin.blackstar slot"));
+      expect(item.candidates.single.prefixes, ['검은별']);
+      expect(item.candidates.single.enhancementLevel, 20);
     });
 
     test('방법 3의 우두머리 무기는 카프라스 20단계를 요구한다', () async {
-      final template = await dataSource.getBuiltInTemplate('sovereign_main_weapon');
-      final boss = template.variants[2].items[1];
+      final template =
+          await dataSource.getBuiltInTemplate('sovereign_main_weapon');
+      final boss = template.variants[2].items[1] as TradeMarketSlotItem;
 
-      expect(boss.slot!.candidates.single.caphrasLevel, 20);
-      expect(boss.slot!.candidates.single.prefixes, ['크자카', '오핀 테트의 빛']);
+      expect(boss.candidates.single.caphrasLevel, 20);
+      expect(boss.candidates.single.prefixes, ['크자카', '오핀 테트의 빛']);
     });
 
     test('황혼의 보석은 마력의 파편 100 + 카프라스의 돌 20,000으로 계산된다', () async {
-      final template = await dataSource.getBuiltInTemplate('sovereign_main_weapon');
-      final gem = template.variants[2].items[2];
+      final template =
+          await dataSource.getBuiltInTemplate('sovereign_main_weapon');
+      final gem = template.variants[2].items[2] as TradeMarketBundleItem;
 
-      expect(gem.source, TradeMarketItemSource.derived);
+      expect(gem.name,
+          const TemplateTextKey("trade market.builtin.twilight gem"));
       expect(gem.components.length, 2);
       expect(gem.components[0].code, 4918);
       expect(gem.components[0].quantity, 100);
@@ -254,27 +377,17 @@ void main() {
       expect(gem.components[1].quantity, 20000);
     });
 
-    test('빌트인 슬롯은 조회 대상에서 자기 자신을 뺀다', () async {
-      final template = await dataSource.getBuiltInTemplate('sovereign_main_weapon');
-
-      // 슬롯 자체는 후보를 펼쳐야 조회할 수 있으므로 marketItems에 들어가지 않는다.
-      expect(
-        template.marketItems.every((item) => item.slot == null),
-        isTrue,
-      );
-    });
-
     test('그믐달 향로는 가공식 3종을 갖는다', () async {
       final template =
           await dataSource.getBuiltInTemplate('crescent_incense_burner');
 
       expect(template.variants.length, 3);
-      // 카탈로그에 없는 재료는 직접 입력 항목이다.
-      expect(
-        template.variants.first.items.any(
-            (item) => item.source == TradeMarketItemSource.offMarket),
-        isTrue,
-      );
+      // 카탈로그에 없는 재료는 사용자 정의 아이템이고 이름은 번역 키다.
+      final custom = template.variants.first.items
+          .whereType<TradeMarketCustomItem>()
+          .toList();
+      expect(custom, isNotEmpty);
+      expect(custom.every((item) => item.name is TemplateTextKey), isTrue);
     });
   });
 }

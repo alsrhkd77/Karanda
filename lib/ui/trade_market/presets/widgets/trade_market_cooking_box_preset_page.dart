@@ -155,7 +155,7 @@ class _UserData extends StatelessWidget {
 class _ItemTile extends StatelessWidget {
   final BDORegion region;
   final int boxPrice;
-  final TradeMarketTemplateItem item;
+  final TradeMarketCatalogItem item;
   final double silverBonus;
   final int deliveryCounts;
 

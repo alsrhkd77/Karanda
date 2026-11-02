@@ -37,17 +37,20 @@ Future<TradeMarketTemplateViewController> _load(
   return controller;
 }
 
+List<int> _codes(List<TradeMarketTemplateItem> items) =>
+    items.map((item) => (item as TradeMarketCatalogItem).code).toList();
+
 void main() {
   group('단가 비교형 정렬', () {
     // 산출량이 다르므로 "가격이 싼 순"과 "단가가 싼 순"이 뒤집히는 구성이다.
     final template = TradeMarketTemplate(
       id: 'unit',
-      name: 'unit',
+      name: const TemplateTextLiteral('unit'),
       type: TradeMarketTemplateType.unitPrice,
       items: [
-        TradeMarketTemplateItem(code: 1, yieldAmount: 1),
-        TradeMarketTemplateItem(code: 2, yieldAmount: 5),
-        TradeMarketTemplateItem(code: 3, yieldAmount: 25),
+        TradeMarketCatalogItem(code: 1, yieldAmount: 1),
+        TradeMarketCatalogItem(code: 2, yieldAmount: 5),
+        TradeMarketCatalogItem(code: 3, yieldAmount: 25),
       ],
     );
 
@@ -62,7 +65,7 @@ void main() {
       );
 
       final controller = await _load(service, 'unit');
-      final order = controller.sortedByUnitPrice.map((e) => e.code).toList();
+      final order = _codes(controller.sortedByUnitPrice);
 
       expect(order, [3, 2, 1]);
       expect(controller.unitPriceOf(controller.items[0]), 100);
@@ -80,7 +83,7 @@ void main() {
       );
 
       final controller = await _load(service, 'unit');
-      final order = controller.sortedByUnitPrice.map((e) => e.code).toList();
+      final order = _codes(controller.sortedByUnitPrice);
 
       expect(order, [2, 1, 3]);
       expect(controller.inStock(controller.items[2]), isFalse);
@@ -93,11 +96,11 @@ void main() {
         templates: {
           'list': TradeMarketTemplate(
             id: 'list',
-            name: 'list',
+            name: const TemplateTextLiteral('list'),
             type: TradeMarketTemplateType.shoppingList,
             items: [
-              TradeMarketTemplateItem(code: 1, quantity: 3),
-              TradeMarketTemplateItem(code: 2, quantity: 10),
+              TradeMarketCatalogItem(code: 1, quantity: 3),
+              TradeMarketCatalogItem(code: 2, quantity: 10),
             ],
           ),
         },
@@ -116,15 +119,15 @@ void main() {
         templates: {
           'profit': TradeMarketTemplate(
             id: 'profit',
-            name: 'profit',
+            name: const TemplateTextLiteral('profit'),
             type: TradeMarketTemplateType.profit,
             items: [
-              TradeMarketTemplateItem(
+              TradeMarketCatalogItem(
                 code: 1,
                 quantity: 2,
                 role: TradeMarketTemplateItemRole.material,
               ),
-              TradeMarketTemplateItem(
+              TradeMarketCatalogItem(
                 code: 2,
                 quantity: 1,
                 role: TradeMarketTemplateItemRole.result,
@@ -146,29 +149,27 @@ void main() {
   });
 
   group('가격 조회', () {
-    test('구성 요소까지 모아 배치 한 번으로 조회한다', () async {
+    test('구성품까지 모아 배치 한 번으로 조회한다', () async {
       final service = FakeTradeMarketService(
         templates: {
           'derived': TradeMarketTemplate(
             id: 'derived',
-            name: 'derived',
+            name: const TemplateTextLiteral('derived'),
             type: TradeMarketTemplateType.shoppingList,
             items: [
-              TradeMarketTemplateItem(code: 1, quantity: 1),
-              TradeMarketTemplateItem(
-                source: TradeMarketItemSource.derived,
-                customName: '황혼의 보석',
+              TradeMarketCatalogItem(code: 1, quantity: 1),
+              TradeMarketBundleItem(
+                name: const TemplateTextLiteral('황혼의 보석'),
                 quantity: 1,
                 components: [
-                  TradeMarketTemplateItem(code: 2, quantity: 100),
-                  TradeMarketTemplateItem(code: 3, quantity: 20000),
+                  TradeMarketCatalogItem(code: 2, quantity: 100),
+                  TradeMarketCatalogItem(code: 3, quantity: 20000),
                 ],
               ),
-              TradeMarketTemplateItem(
-                source: TradeMarketItemSource.offMarket,
-                customName: '태초의 불꽃',
+              TradeMarketCustomItem(
+                name: const TemplateTextLiteral('태초의 불꽃'),
                 quantity: 1,
-                offMarketPrice: 7,
+                price: 7,
               ),
             ],
           ),
@@ -184,7 +185,7 @@ void main() {
 
       expect(service.priceCallCount, 1);
       expect(service.lastRequestedKeys, containsAll(['1_0', '2_0', '3_0']));
-      // offMarket 아이템은 조회 대상이 아니다.
+      // 사용자 정의 아이템은 조회 대상이 아니다.
       expect(service.lastRequestedKeys.length, 3);
       expect(controller.total, 10 + (100 * 5 + 20000 * 2) + 7);
     });
@@ -194,8 +195,8 @@ void main() {
         templates: {
           'fail': TradeMarketTemplate(
             id: 'fail',
-            name: 'fail',
-            items: [TradeMarketTemplateItem(code: 1)],
+            name: const TemplateTextLiteral('fail'),
+            items: [TradeMarketCatalogItem(code: 1)],
           ),
         },
       )..throwOnPriceRequest = true;
@@ -217,17 +218,17 @@ void main() {
         {TradeMarketLifeskill lifeskill = TradeMarketLifeskill.none}) {
       return TradeMarketTemplate(
         id: 'tax',
-        name: 'tax',
+        name: const TemplateTextLiteral('tax'),
         type: TradeMarketTemplateType.profit,
         tax: tax,
         lifeskill: lifeskill,
         items: [
-          TradeMarketTemplateItem(
+          TradeMarketCatalogItem(
             code: 1,
             quantity: 1,
             role: TradeMarketTemplateItemRole.material,
           ),
-          TradeMarketTemplateItem(
+          TradeMarketCatalogItem(
             code: 2,
             quantity: 1,
             role: TradeMarketTemplateItemRole.result,

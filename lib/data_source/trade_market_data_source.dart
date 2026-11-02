@@ -11,17 +11,18 @@ class TradeMarketDataSource {
   ///   `value`가 산출량이므로 단가 비교형(`unitPrice`) 템플릿으로 변환한다.
   /// - **객체**: 템플릿 형식 그대로. 제작법 비교형처럼 구조가 필요한 빌트인이 쓴다.
   ///
-  /// [key]가 곧 템플릿 id이자 i18n 키이며 라우트 경로가 된다.
+  /// [key]가 곧 템플릿 id이자 라우트 경로가 된다. 배열 형식의 이름·단가 문구는 `trade market.{key}` 키를 쓴다.
   Future<TradeMarketTemplate> getBuiltInTemplate(String key) async {
     final data = await rootBundle.loadString("assets/data/$key.json");
     final decoded = jsonDecode(data);
     if (decoded is List) {
       return TradeMarketTemplate(
         id: key,
-        name: key,
+        name: TemplateTextKey("trade market.$key"),
         type: TradeMarketTemplateType.unitPrice,
+        unitLabel: TemplateTextKey("trade market.${key}Efficiency"),
         items: decoded
-            .map<TradeMarketTemplateItem>((item) => TradeMarketTemplateItem(
+            .map<TradeMarketTemplateItem>((item) => TradeMarketCatalogItem(
                   code: item["code"],
                   enhancementLevel: item["enhancement level"] ?? 0,
                   yieldAmount: item["value"] ?? 1,

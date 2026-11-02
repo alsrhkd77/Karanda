@@ -11,6 +11,7 @@ import 'package:karanda/ui/core/ui/karanda_app_bar.dart';
 import 'package:karanda/ui/core/ui/loading_indicator.dart';
 import 'package:karanda/ui/core/ui/page_base.dart';
 import 'package:karanda/ui/trade_market/templates/controllers/trade_market_template_editor_controller.dart';
+import 'package:karanda/ui/trade_market/templates/widgets/trade_market_template_text.dart';
 import 'package:karanda/utils/extension/build_context_extension.dart';
 import 'package:karanda/utils/extension/go_router_extension.dart';
 import 'package:provider/provider.dart';
@@ -32,6 +33,7 @@ class TradeMarketTemplateEditorPage extends StatelessWidget {
         tradeMarketService: context.read(),
         itemInfoService: context.read(),
         templateId: templateId,
+        resolveText: (text) => text.resolve(context),
       ),
       child: Consumer(
         builder:
@@ -605,7 +607,7 @@ class _VariantSection extends StatelessWidget {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.lock_outline, size: 18),
-                title: Text(_lockedName(context, locked)),
+                title: Text(tradeMarketTemplateItemName(context, locked)),
                 subtitle:
                     Text(context.tr("trade market.templates.locked item")),
               ),
@@ -621,21 +623,15 @@ class _VariantSection extends StatelessWidget {
       ),
     );
   }
+}
 
-  String _lockedName(BuildContext context, TradeMarketTemplateItem item) {
-    final slot = item.slot;
-    if (slot != null) {
-      return slot.label.tr() == slot.label ? slot.label : slot.label.tr();
-    }
-    final name = item.customName ?? "";
-    if (name.isNotEmpty) {
-      return name.tr() == name ? name : name.tr();
-    }
-    final code = item.code;
-    return code == null
-        ? ""
-        : context.itemName(code.toString(), item.enhancementLevel);
-  }
+/// 편집 중인 아이템의 표시 이름.
+String _editorItemName(BuildContext context, TemplateEditorItem item) {
+  return switch (item) {
+    TemplateEditorCatalogItem() =>
+      context.itemName(item.code.toString(), item.enhancementLevel),
+    TemplateEditorCustomItem() => item.name.resolve(context),
+  };
 }
 
 class _VariantItemPicker extends StatefulWidget {
@@ -694,17 +690,12 @@ class _VariantItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = context.read<TradeMarketTemplateEditorController>();
-    final code = item.code;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              code == null
-                  ? (item.customName ?? "")
-                  : context.itemName(code.toString(), item.enhancementLevel),
-            ),
+            child: Text(_editorItemName(context, item)),
           ),
           _NumberField(
             controller: item.quantityController,
@@ -712,7 +703,7 @@ class _VariantItemRow extends StatelessWidget {
             maxDigits: 5,
             width: 90,
           ),
-          if (item.isOffMarket) ...[
+          if (item.usesPrice) ...[
             const SizedBox(width: 8),
             _NumberField(
               controller: item.priceController,
@@ -739,8 +730,10 @@ class _EditorItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<TradeMarketTemplateEditorController>();
-    final code = item.code;
-    final maxEnhancement = code == null ? 0 : controller.maxEnhancementOf(code);
+    final item = this.item;
+    final catalog = item is TemplateEditorCatalogItem ? item : null;
+    final maxEnhancement =
+        catalog == null ? 0 : controller.maxEnhancementOf(catalog.code);
     return Card(
       margin: const EdgeInsets.all(4.0),
       child: Padding(
@@ -750,7 +743,7 @@ class _EditorItemTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (code == null)
+                if (catalog == null)
                   const SizedBox(
                     width: 44,
                     height: 44,
@@ -758,16 +751,13 @@ class _EditorItemTile extends StatelessWidget {
                   )
                 else
                   BdoItemImage(
-                    code: code.toString(),
-                    enhancementLevel: item.enhancementLevel,
+                    code: catalog.code.toString(),
+                    enhancementLevel: catalog.enhancementLevel,
                   ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    code == null
-                        ? (item.customName ?? "")
-                        : context.itemName(
-                            code.toString(), item.enhancementLevel),
+                    _editorItemName(context, item),
                     style: TextTheme.of(context).bodyLarge,
                   ),
                 ),
@@ -796,7 +786,7 @@ class _EditorItemTile extends StatelessWidget {
                     maxDigits: 4,
                   ),
                 // 거래소 시세가 없는 아이템만 가격을 직접 받는다.
-                if (item.isOffMarket)
+                if (item.usesPrice)
                   _NumberField(
                     controller: item.priceController,
                     label:
@@ -804,9 +794,9 @@ class _EditorItemTile extends StatelessWidget {
                     maxDigits: 15,
                     width: 180,
                   ),
-                if (maxEnhancement > 0)
+                if (catalog != null && maxEnhancement > 0)
                   _EnhancementSelector(
-                    item: item,
+                    item: catalog,
                     maxEnhancement: maxEnhancement,
                   ),
                 if (controller.usesRole)
@@ -874,7 +864,7 @@ class _NumberField extends StatelessWidget {
 }
 
 class _EnhancementSelector extends StatelessWidget {
-  final TemplateEditorItem item;
+  final TemplateEditorCatalogItem item;
   final int maxEnhancement;
 
   const _EnhancementSelector({

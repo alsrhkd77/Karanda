@@ -13,6 +13,12 @@ final _catalog = [
   fakeItem(code: "3", name: "거래 불가 아이템", tradeAble: false),
 ];
 
+/// 화면이 주입하는 번역 함수 대신 쓰는 가짜. 번역 키를 "[키]"로 보여준다.
+String _resolve(TemplateText text) => switch (text) {
+      TemplateTextKey(:final key) => "[$key]",
+      TemplateTextLiteral(:final text) => text,
+    };
+
 Future<TradeMarketTemplateEditorController> _open(
   FakeTradeMarketService service, {
   String? templateId,
@@ -21,6 +27,7 @@ Future<TradeMarketTemplateEditorController> _open(
     tradeMarketService: service,
     itemInfoService: FakeBDOItemInfoService(_catalog),
     templateId: templateId,
+    resolveText: _resolve,
   );
   await Future.delayed(Duration.zero);
   await Future.delayed(Duration.zero);
@@ -72,8 +79,9 @@ void main() {
 
       controller.addItem(_catalog[2]);
 
-      expect(controller.items.single.source, TradeMarketItemSource.offMarket);
-      expect(controller.items.single.isOffMarket, isTrue);
+      final item = controller.items.single as TemplateEditorCatalogItem;
+      expect(item.tradable, isFalse);
+      expect(item.usesPrice, isTrue);
     });
 
     test('거래 가능 아이템은 거래소 조회 대상으로 들어간다', () async {
@@ -81,7 +89,9 @@ void main() {
 
       controller.addItem(_catalog[0]);
 
-      expect(controller.items.single.source, TradeMarketItemSource.market);
+      final item = controller.items.single as TemplateEditorCatalogItem;
+      expect(item.tradable, isTrue);
+      expect(item.usesPrice, isFalse);
     });
 
     test('카탈로그에 없는 아이템을 이름·가격으로 직접 추가한다', () async {
@@ -90,9 +100,9 @@ void main() {
       final added = controller.addCustomItem("태초의 불꽃", 4000);
 
       expect(added, isTrue);
-      expect(controller.items.single.code, isNull);
-      expect(controller.items.single.customName, "태초의 불꽃");
-      expect(controller.items.single.price, 4000);
+      final item = controller.items.single as TemplateEditorCustomItem;
+      expect(item.name, const TemplateTextLiteral("태초의 불꽃"));
+      expect(item.price, 4000);
     });
 
     test('같은 코드·강화 단계는 중복 추가되지 않는다', () async {
@@ -151,10 +161,9 @@ void main() {
 
       await controller.save();
 
-      final item = service.saved.single.items.single;
-      expect(item.source, TradeMarketItemSource.offMarket);
-      expect(item.offMarketPrice, 12345);
-      expect(item.code, isNull);
+      final item = service.saved.single.items.single as TradeMarketCustomItem;
+      expect(item.name, const TemplateTextLiteral("황혼의 보석"));
+      expect(item.price, 12345);
     });
 
     test('이름이나 아이템이 비면 저장하지 않는다', () async {
@@ -174,16 +183,15 @@ void main() {
       final service = FakeTradeMarketService(templates: {
         'edit': TradeMarketTemplate(
           id: 'edit',
-          name: '기존 템플릿',
+          name: const TemplateTextLiteral('기존 템플릿'),
           type: TradeMarketTemplateType.unitPrice,
           lifeskill: TradeMarketLifeskill.processing,
           tax: const TradeMarketTaxOption(enabled: true, merchantRing: true),
           items: [
-            TradeMarketTemplateItem(code: 1, yieldAmount: 25),
-            TradeMarketTemplateItem(
-              source: TradeMarketItemSource.offMarket,
-              customName: '태초의 불꽃',
-              offMarketPrice: 500,
+            TradeMarketCatalogItem(code: 1, yieldAmount: 25),
+            TradeMarketCustomItem(
+              name: const TemplateTextLiteral('태초의 불꽃'),
+              price: 500,
             ),
           ],
         ),
@@ -204,9 +212,9 @@ void main() {
       final service = FakeTradeMarketService(templates: {
         'edit': TradeMarketTemplate(
           id: 'edit',
-          name: '기존 템플릿',
+          name: const TemplateTextLiteral('기존 템플릿'),
           type: TradeMarketTemplateType.unitPrice,
-          items: [TradeMarketTemplateItem(code: 1, quantity: 7, yieldAmount: 25)],
+          items: [TradeMarketCatalogItem(code: 1, quantity: 7, yieldAmount: 25)],
         ),
       });
 
@@ -217,6 +225,60 @@ void main() {
       final item = service.saved.single.items.single;
       expect(item.quantity, 7);
       expect(item.yieldAmount, 25);
+    });
+  });
+
+  group('번역 키 이름', () {
+    // 빌트인을 복제한 템플릿: 이름·제작법 이름이 번역 키다.
+    FakeTradeMarketService copiedService() => FakeTradeMarketService(
+          templates: {
+            'copy': TradeMarketTemplate(
+              id: 'copy',
+              name: const TemplateTextKey('trade market.sovereign_main_weapon'),
+              type: TradeMarketTemplateType.recipeCompare,
+              variants: [
+                TradeMarketRecipeVariant(
+                  name: const TemplateTextKey('trade market.builtin.method 1'),
+                  items: [TradeMarketCatalogItem(code: 1)],
+                ),
+              ],
+            ),
+          },
+        );
+
+    test('입력칸에는 번역문이 채워진다', () async {
+      final controller = await _open(copiedService(), templateId: 'copy');
+
+      expect(controller.nameController.text,
+          '[trade market.sovereign_main_weapon]');
+      expect(controller.variants.single.nameController.text,
+          '[trade market.builtin.method 1]');
+    });
+
+    test('이름을 고치지 않으면 번역 키를 그대로 저장한다', () async {
+      final service = copiedService();
+      final controller = await _open(service, templateId: 'copy');
+
+      await controller.save();
+
+      final saved = service.saved.single;
+      expect(saved.name,
+          const TemplateTextKey('trade market.sovereign_main_weapon'));
+      expect(saved.variants.single.name,
+          const TemplateTextKey('trade market.builtin.method 1'));
+    });
+
+    test('이름을 고치면 사용자 글자로 저장한다', () async {
+      final service = copiedService();
+      final controller = await _open(service, templateId: 'copy');
+
+      controller.nameController.text = '내 군왕 무기';
+      controller.variants.single.nameController.text = '내 방법';
+      await controller.save();
+
+      final saved = service.saved.single;
+      expect(saved.name, const TemplateTextLiteral('내 군왕 무기'));
+      expect(saved.variants.single.name, const TemplateTextLiteral('내 방법'));
     });
   });
 }

@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:karanda/enums/bdo_region.dart';
 import 'package:karanda/model/trade_market_template.dart';
+import 'package:karanda/service/trade_market_service.dart';
 import 'package:karanda/ui/core/ui/karanda_app_bar.dart';
 import 'package:karanda/ui/core/ui/loading_indicator.dart';
 import 'package:karanda/ui/core/ui/page_base.dart';
 import 'package:karanda/ui/trade_market/templates/controllers/trade_market_template_list_controller.dart';
-import 'package:karanda/ui/trade_market/templates/widgets/trade_market_template_view_page.dart';
+import 'package:karanda/ui/trade_market/templates/widgets/trade_market_template_text.dart';
 import 'package:karanda/ui/trade_market/widgets/trade_market_search_bar_widget.dart';
 import 'package:karanda/utils/extension/build_context_extension.dart';
 import 'package:karanda/utils/extension/go_router_extension.dart';
@@ -103,7 +104,8 @@ class _TemplateGrid extends StatelessWidget {
                     region: region,
                     template: template,
                   )),
-              _AddTemplateCard(region: region),
+              if (TradeMarketService.userTemplatesEnabled)
+                _AddTemplateCard(region: region),
             ],
           );
         },
@@ -152,7 +154,7 @@ class _TemplateCard extends StatelessWidget {
       onTap: () => context.goWithGa(
           "/trade-market/${region.name}/templates/${template.id}"),
       leading: _leading(),
-      title: TradeMarketTemplateViewPage.templateName(context, template),
+      title: template.name.resolve(context),
       subtitle: context.tr(
         "trade market.templates.item count",
         args: [_itemCount().toString()],

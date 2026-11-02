@@ -134,9 +134,9 @@ class TradeMarketService {
   ///
   /// prefix 매칭은 `mainCategory`로 좁힌다 — 안 그러면 `쿠툼의 심장`(30/2),
   /// `크자카 조각상`(80/8) 같은 동명 아이템이 후보에 섞인다.
-  /// 카프라스 돌파 후보는 `동 장비 + 카프라스의 돌 × N`짜리 `derived` 아이템이 된다.
+  /// 카프라스 돌파 후보는 `동 장비 + 카프라스의 돌 × N`짜리 [TradeMarketBundleItem]이 된다.
   Future<List<TradeMarketTemplateItem>> resolveSlot(
-    TradeMarketItemSlot slot,
+    TradeMarketSlotItem slot,
   ) async {
     final result = <TradeMarketTemplateItem>[];
     for (final candidate in slot.candidates) {
@@ -155,7 +155,7 @@ class TradeMarketService {
           continue;
         }
 
-        final base = TradeMarketTemplateItem(
+        final base = TradeMarketCatalogItem(
           code: code,
           enhancementLevel: candidate.enhancementLevel,
         );
@@ -177,12 +177,11 @@ class TradeMarketService {
               'No caphras requirement data (item: $code, level: ${candidate.enhancementLevel})');
           continue;
         }
-        result.add(TradeMarketTemplateItem(
-          source: TradeMarketItemSource.derived,
-          customName: info.kr,
+        // 이름은 비워 둔다 — 화면이 첫 구성품(base)의 이름을 사용자 언어로 보여준다.
+        result.add(TradeMarketBundleItem(
           components: [
             base,
-            TradeMarketTemplateItem(
+            TradeMarketCatalogItem(
               code: caphrasStoneCode,
               quantity: count,
             ),
@@ -204,6 +203,24 @@ class TradeMarketService {
     "sovereign_awakening_weapon",
     "crescent_incense_burner",
   ];
+
+  /// 화면에 노출하지 않는 빌트인. 로직·에셋은 유지하고 진입만 막는다.
+  /// 가격을 정할 수 없는 재료(템플릿 참조가 필요한 재료 등)가 있어 기능 재설계 전까지 숨긴다.
+  static const Set<String> hiddenBuiltInTemplateKeys = {
+    "sovereign_main_weapon",
+    "sovereign_sub_weapon",
+    "sovereign_awakening_weapon",
+    "crescent_incense_burner",
+  };
+
+  /// 사용자가 템플릿을 만들고·복제하고·편집하는 기능.
+  /// 사용자가 템플릿 추가를 요청하면 개발자가 코드로 넣는 방식으로 재설계하기 전까지 막는다(로직은 유지).
+  static const bool userTemplatesEnabled = false;
+
+  /// 사용자가 이 템플릿 화면에 들어갈 수 있는지.
+  static bool isTemplateAccessible(String id) =>
+      !hiddenBuiltInTemplateKeys.contains(id) &&
+      (userTemplatesEnabled || builtInTemplateKeys.contains(id));
 
   List<TradeMarketTemplate>? _builtInTemplates;
 
@@ -261,7 +278,7 @@ class TradeMarketService {
   /// 빌트인을 "내 템플릿"으로 복제해 저장한다.
   Future<TradeMarketTemplate> copyTemplate(
     TradeMarketTemplate source, {
-    required String name,
+    required TemplateText name,
   }) async {
     final copied = source.copyAsUserTemplate(name: name);
     await addTemplate(copied);

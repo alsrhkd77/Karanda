@@ -4,21 +4,49 @@ import 'package:karanda/model/trade_market_template.dart';
 import 'package:karanda/service/bdo_item_info_service.dart';
 import 'package:karanda/service/trade_market_service.dart';
 
+/// 템플릿 글자([TemplateText])를 화면에 보여줄 글자로 바꾸는 함수.
+/// 번역은 `BuildContext`가 필요하므로 화면이 주입한다.
+typedef TemplateTextResolver = String Function(TemplateText text);
+
+String _rawText(TemplateText text) => switch (text) {
+      TemplateTextKey(:final key) => key,
+      TemplateTextLiteral(:final text) => text,
+    };
+
+/// 이름 입력칸. 번역 키 이름은 번역문으로 채워 두고,
+/// 사용자가 고치지 않으면 키를 그대로 저장해 앱 언어를 계속 따라가게 한다.
+/// 고치면 그때부터 사용자 글자([TemplateTextLiteral])가 된다.
+class TemplateTextField {
+  final TextEditingController controller;
+  final TemplateText? _original;
+  final String _originalText;
+
+  TemplateTextField({TemplateText? original, String originalText = ""})
+      : _original = original,
+        _originalText = originalText,
+        controller = TextEditingController(text: originalText);
+
+  bool get isEmpty => controller.text.trim().isEmpty;
+
+  TemplateText get value {
+    final text = controller.text.trim();
+    final original = _original;
+    if (original != null && text == _originalText) {
+      return original;
+    }
+    return TemplateTextLiteral(text);
+  }
+
+  void dispose() => controller.dispose();
+}
+
 /// 편집 화면에서만 사용하는 가변 아이템 모델.
 ///
 /// [TradeMarketTemplateItem]의 수량·산출량은 불변이라 편집 도중 값을 직접
 /// 바꿀 수 없으므로, 편집 중에는 지속 [TextEditingController]와 가변 필드를 가진
 /// 이 홀더로 상태를 관리하고 저장 시점에 [TradeMarketTemplateItem]으로 변환한다.
-class TemplateEditorItem {
-  final TradeMarketItemSource source;
-
-  /// 카탈로그에 있는 아이템의 코드. 사용자가 직접 적어 넣은 아이템은 null.
-  final int? code;
-
-  /// [code]가 없는 아이템의 표시 이름.
-  final String? customName;
-
-  int enhancementLevel;
+/// 편집할 수 있는 종류는 카탈로그 아이템과 사용자 정의 아이템뿐이다(번들·슬롯은 잠김).
+sealed class TemplateEditorItem {
   TradeMarketTemplateItemRole role;
 
   final TextEditingController quantityController;
@@ -28,10 +56,6 @@ class TemplateEditorItem {
   final TextEditingController priceController;
 
   TemplateEditorItem({
-    this.source = TradeMarketItemSource.market,
-    this.code,
-    this.customName,
-    this.enhancementLevel = 0,
     this.role = TradeMarketTemplateItemRole.material,
     int quantity = 1,
     int yieldAmount = 1,
@@ -42,11 +66,11 @@ class TemplateEditorItem {
         priceController =
             TextEditingController(text: price == null ? "" : price.toString());
 
-  bool get isOffMarket => source == TradeMarketItemSource.offMarket;
+  /// 가격을 직접 입력받는지(거래소 시세가 없는 아이템).
+  bool get usesPrice;
 
   /// 중복 판정 키. 카탈로그 아이템은 코드+강화 단계, 직접 입력 아이템은 이름으로 구분한다.
-  String get identity =>
-      code == null ? "custom:${customName ?? ""}" : "$code:$enhancementLevel";
+  Object get identity;
 
   int get quantity => _positive(quantityController.text);
 
@@ -62,18 +86,7 @@ class TemplateEditorItem {
     return value < 1 ? 1 : value;
   }
 
-  TradeMarketTemplateItem toTemplateItem() {
-    return TradeMarketTemplateItem(
-      source: source,
-      code: code,
-      customName: customName,
-      enhancementLevel: enhancementLevel,
-      quantity: quantity,
-      yieldAmount: yieldAmount,
-      offMarketPrice: isOffMarket ? price : null,
-      role: role,
-    );
-  }
+  TradeMarketTemplateItem toTemplateItem();
 
   void dispose() {
     quantityController.dispose();
@@ -82,32 +95,100 @@ class TemplateEditorItem {
   }
 }
 
+class TemplateEditorCatalogItem extends TemplateEditorItem {
+  final int code;
+  int enhancementLevel;
+
+  /// 거래소에서 살 수 있는지. 아니면 가격을 직접 받는다.
+  final bool tradable;
+
+  TemplateEditorCatalogItem({
+    required this.code,
+    this.enhancementLevel = 0,
+    this.tradable = true,
+    super.role,
+    super.quantity,
+    super.yieldAmount,
+    super.price,
+  });
+
+  @override
+  bool get usesPrice => !tradable;
+
+  @override
+  Object get identity => "$code:$enhancementLevel";
+
+  @override
+  TradeMarketTemplateItem toTemplateItem() {
+    return TradeMarketCatalogItem(
+      code: code,
+      enhancementLevel: enhancementLevel,
+      tradable: tradable,
+      manualPrice: tradable ? null : price,
+      quantity: quantity,
+      yieldAmount: yieldAmount,
+      role: role,
+    );
+  }
+}
+
+class TemplateEditorCustomItem extends TemplateEditorItem {
+  final TemplateText name;
+
+  TemplateEditorCustomItem({
+    required this.name,
+    super.role,
+    super.quantity,
+    super.yieldAmount,
+    super.price,
+  });
+
+  @override
+  bool get usesPrice => true;
+
+  @override
+  Object get identity => name;
+
+  @override
+  TradeMarketTemplateItem toTemplateItem() {
+    return TradeMarketCustomItem(
+      name: name,
+      price: price,
+      quantity: quantity,
+      yieldAmount: yieldAmount,
+      role: role,
+    );
+  }
+}
+
 /// 제작법 비교형의 제작법 하나.
 ///
 /// 슬롯·구성 요소 아이템은 화면에서 편집할 수 없으므로 [locked]에 원본 그대로 보관했다가
 /// 저장 시 되돌려 놓는다. 그러지 않으면 빌트인을 복제해 편집하는 순간 슬롯이 사라진다.
 class TemplateEditorVariant {
-  final TextEditingController nameController;
+  final TemplateTextField nameField;
   final List<TemplateEditorItem> items;
   final List<TradeMarketTemplateItem> locked;
 
   TemplateEditorVariant({
-    String name = "",
+    TemplateTextField? nameField,
     List<TemplateEditorItem>? items,
     List<TradeMarketTemplateItem>? locked,
-  })  : nameController = TextEditingController(text: name),
+  })  : nameField = nameField ?? TemplateTextField(),
         items = items ?? [],
         locked = locked ?? [];
 
+  TextEditingController get nameController => nameField.controller;
+
   TradeMarketRecipeVariant toVariant() {
     return TradeMarketRecipeVariant(
-      name: nameController.text.trim(),
+      name: nameField.value,
       items: [...locked, ...items.map((item) => item.toTemplateItem())],
     );
   }
 
   void dispose() {
-    nameController.dispose();
+    nameField.dispose();
     for (final item in items) {
       item.dispose();
     }
@@ -121,7 +202,10 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
   final BDOItemInfoService _itemInfoService;
   final String? templateId;
 
-  final TextEditingController nameController = TextEditingController();
+  /// 빌트인에서 복제한 이름(번역 키)을 입력칸에 번역문으로 채우는 데 쓴다.
+  final TemplateTextResolver _resolveText;
+
+  TemplateTextField _nameField = TemplateTextField();
   final TextEditingController familyFameController =
       TextEditingController(text: "0");
   final List<TemplateEditorItem> items = [];
@@ -140,7 +224,7 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
   bool merchantRing = false;
   bool crescentPass = false;
 
-  /// 화면이 아직 다루지 않는 필드(제작법 목록 등)를 저장 시 그대로 보존하기 위해 들고 있는다.
+  /// 화면이 다루지 않는 필드(단가 문구 등)를 저장 시 그대로 보존하기 위해 들고 있는다.
   TradeMarketTemplate? _source;
 
   bool loading = true;
@@ -149,17 +233,21 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
     required TradeMarketService tradeMarketService,
     required BDOItemInfoService itemInfoService,
     this.templateId,
+    TemplateTextResolver resolveText = _rawText,
   })  : _tradeMarketService = tradeMarketService,
-        _itemInfoService = itemInfoService {
+        _itemInfoService = itemInfoService,
+        _resolveText = resolveText {
     _init();
   }
+
+  TextEditingController get nameController => _nameField.controller;
 
   bool get isEditMode => templateId != null;
 
   bool get atCapacity => items.length >= maxItemCount;
 
   bool get canSave {
-    if (nameController.text.trim().isEmpty) {
+    if (_nameField.isEmpty) {
       return false;
     }
     if (usesVariants) {
@@ -187,7 +275,8 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
       final template = await _tradeMarketService.getTemplate(templateId!);
       if (template != null) {
         _source = template;
-        nameController.text = template.name;
+        _nameField.dispose();
+        _nameField = _textField(template.name);
         type = template.type;
         lifeskill = template.lifeskill;
         taxEnabled = template.tax.enabled;
@@ -205,7 +294,7 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
         }
         for (final variant in template.variants) {
           variants.add(TemplateEditorVariant(
-            name: variant.name,
+            nameField: _textField(variant.name),
             items: variant.items
                 .where((item) => !_isLocked(item))
                 .map(_toEditorItem)
@@ -219,21 +308,34 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 슬롯이나 구성 요소를 가진 아이템은 화면에서 편집할 수 없다.
+  TemplateTextField _textField(TemplateText text) =>
+      TemplateTextField(original: text, originalText: _resolveText(text));
+
+  /// 슬롯과 구성품으로 계산하는 아이템은 화면에서 편집할 수 없다.
   static bool _isLocked(TradeMarketTemplateItem item) =>
-      item.slot != null || item.components.isNotEmpty;
+      item is TradeMarketBundleItem || item is TradeMarketSlotItem;
 
   static TemplateEditorItem _toEditorItem(TradeMarketTemplateItem item) {
-    return TemplateEditorItem(
-      source: item.source,
-      code: item.code,
-      customName: item.customName,
-      enhancementLevel: item.enhancementLevel,
-      role: item.role,
-      quantity: item.quantity,
-      yieldAmount: item.yieldAmount,
-      price: item.offMarketPrice,
-    );
+    return switch (item) {
+      TradeMarketCatalogItem() => TemplateEditorCatalogItem(
+          code: item.code,
+          enhancementLevel: item.enhancementLevel,
+          tradable: item.tradable,
+          role: item.role,
+          quantity: item.quantity,
+          yieldAmount: item.yieldAmount,
+          price: item.manualPrice,
+        ),
+      TradeMarketCustomItem() => TemplateEditorCustomItem(
+          name: item.name,
+          role: item.role,
+          quantity: item.quantity,
+          yieldAmount: item.yieldAmount,
+          price: item.price,
+        ),
+      TradeMarketBundleItem() || TradeMarketSlotItem() =>
+        throw ArgumentError("Locked items are not editable"),
+    };
   }
 
   bool get usesVariants => type == TradeMarketTemplateType.recipeCompare;
@@ -255,11 +357,9 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
     if (code == null || variant.items.length >= maxItemCount) {
       return false;
     }
-    final item = TemplateEditorItem(
-      source: itemInfo.tradeAble
-          ? TradeMarketItemSource.market
-          : TradeMarketItemSource.offMarket,
+    final item = TemplateEditorCatalogItem(
       code: code,
+      tradable: itemInfo.tradeAble,
     );
     if (variant.items.any((other) => other.identity == item.identity)) {
       item.dispose();
@@ -337,12 +437,9 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
       return false;
     }
     // 거래 불가 아이템은 시세가 없으므로 가격을 직접 넣는 항목으로 추가한다.
-    return _add(TemplateEditorItem(
-      source: itemInfo.tradeAble
-          ? TradeMarketItemSource.market
-          : TradeMarketItemSource.offMarket,
+    return _add(TemplateEditorCatalogItem(
       code: code,
-      role: TradeMarketTemplateItemRole.material,
+      tradable: itemInfo.tradeAble,
     ));
   }
 
@@ -352,11 +449,9 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
     if (trimmed.isEmpty) {
       return false;
     }
-    return _add(TemplateEditorItem(
-      source: TradeMarketItemSource.offMarket,
-      customName: trimmed,
+    return _add(TemplateEditorCustomItem(
+      name: TemplateTextLiteral(trimmed),
       price: price,
-      role: TradeMarketTemplateItemRole.material,
     ));
   }
 
@@ -385,7 +480,7 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
   }
 
   /// 아이템 강화 단계를 변경한다. 같은 코드/단계 조합이 이미 있으면 무시하고 false.
-  bool updateEnhancement(TemplateEditorItem item, int level) {
+  bool updateEnhancement(TemplateEditorCatalogItem item, int level) {
     if (item.enhancementLevel == level) {
       return true;
     }
@@ -402,10 +497,9 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
     if (!canSave) {
       return false;
     }
-    final source = _source;
     final template = TradeMarketTemplate(
       id: templateId,
-      name: nameController.text.trim(),
+      name: _nameField.value,
       type: type,
       tax: TradeMarketTaxOption(
         enabled: taxEnabled,
@@ -415,6 +509,8 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
         familyFame: int.tryParse(familyFameController.text) ?? 0,
       ),
       lifeskill: lifeskill,
+      // 화면에서 편집하지 않는 단가 문구는 원본 것을 유지한다.
+      unitLabel: _source?.unitLabel,
       items: [...lockedItems, ...items.map((item) => item.toTemplateItem())],
       variants: variants.map((variant) => variant.toVariant()).toList(),
     );
@@ -434,7 +530,7 @@ class TradeMarketTemplateEditorController extends ChangeNotifier {
 
   @override
   void dispose() {
-    nameController.dispose();
+    _nameField.dispose();
     familyFameController.dispose();
     for (final item in items) {
       item.dispose();

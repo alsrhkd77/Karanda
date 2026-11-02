@@ -7,7 +7,8 @@ import 'package:karanda/service/trade_market_service.dart';
 /// 메인 페이지 그리드용 템플릿 목록.
 ///
 /// 빌트인과 사용자 템플릿을 한 목록으로 합친다. 빌트인이 항상 앞에 오고,
-/// 사용자가 만든 템플릿이 뒤에 붙는다.
+/// 사용자가 만든 템플릿이 뒤에 붙는다. 숨긴 빌트인과, 사용자 템플릿 기능이 꺼져 있을 때의
+/// 사용자 템플릿은 목록에서 뺀다([TradeMarketService.isTemplateAccessible]).
 class TradeMarketTemplateListController extends ChangeNotifier {
   final TradeMarketService _tradeMarketService;
   late final StreamSubscription _subscription;
@@ -31,7 +32,10 @@ class TradeMarketTemplateListController extends ChangeNotifier {
     if (user == null) {
       return null;
     }
-    return [..._builtIn, ...user];
+    return [..._builtIn, ...user]
+        .where((template) =>
+            TradeMarketService.isTemplateAccessible(template.id))
+        .toList();
   }
 
   Future<void> _init() async {
