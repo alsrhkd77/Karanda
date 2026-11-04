@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:karanda/enums/bdo_region.dart';
 import 'package:karanda/enums/recruitment_category.dart';
 import 'package:karanda/model/app_notification_message.dart';
+import 'package:karanda/model/report_hub/report_hub_alert.dart';
+import 'package:karanda/utils/report_hub/report_hub_alert_formatter.dart';
+import 'package:karanda/utils/report_hub/report_hub_push.dart';
 import 'package:karanda/model/user.dart';
 import 'package:karanda/repository/party_finder_repository.dart';
 import 'package:karanda/repository/app_notification_repository.dart';
@@ -101,6 +104,16 @@ class AppNotificationService {
   void _onFCM(RemoteMessage message) {
     // 뉴스 메시지는 BdoNewsService가 캐시 갱신을 포함해 별도 처리한다
     if (message.data["type"] == "BDO_NEWS") return;
+    // Reporter Hub는 데이터 메시지다. 수신자는 서버가 이미 골랐으므로 사용자 언어로 문구만 만들어 띄운다
+    if (message.data["type"] == ReportHubAlert.type) {
+      final alert = ReportHubAlert.tryParse(message.data);
+      if (alert != null) {
+        _log.info('Report hub FCM alert received (${alert.eventKey})');
+        final text = ReportHubAlertFormatter.format(alert, reportHubTr);
+        _appNotificationRepository.addNotification(AppNotificationMessage.reportHub(alert, text.body));
+      }
+      return;
+    }
     if (message.notification != null) {
       if (kIsWeb) {
         _log.info('FCM notification received');

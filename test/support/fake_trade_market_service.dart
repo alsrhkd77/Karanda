@@ -26,7 +26,7 @@ class FakeTradeMarketService implements TradeMarketService {
   final List<TradeMarketTemplate> saved = [];
 
   /// 슬롯 라벨별 후보 목록. 카탈로그를 읽지 않고 테스트가 직접 지정한다.
-  final Map<String, List<TradeMarketTemplateItem>> slotResolutions = {};
+  final Map<TemplateText, List<TradeMarketTemplateItem>> slotResolutions = {};
 
   /// 생활별 숙련도와 산출 배율. 에셋을 읽지 않고 테스트가 직접 지정한다.
   final Map<TradeMarketLifeskill, int> mastery = {};
@@ -59,7 +59,7 @@ class FakeTradeMarketService implements TradeMarketService {
   @override
   Future<TradeMarketTemplate> copyTemplate(
     TradeMarketTemplate source, {
-    required String name,
+    required TemplateText name,
   }) async {
     return source.copyAsUserTemplate(name: name);
   }
@@ -99,7 +99,7 @@ class FakeTradeMarketService implements TradeMarketService {
 
   @override
   Future<List<TradeMarketTemplateItem>> resolveSlot(
-          TradeMarketItemSlot slot) async =>
+          TradeMarketSlotItem slot) async =>
       slotResolutions[slot.label] ?? const [];
 
   @override

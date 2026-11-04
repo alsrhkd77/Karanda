@@ -75,6 +75,7 @@
     "retry": "다시 시도"
   },
   "update": {
+    "available": "새로운 업데이트 {}",
     "new version": "새 버전 {}",
     "change log": "변경 내역",
     "update now": "지금 업데이트",
@@ -233,7 +234,8 @@
       "select display": "디스플레이 선택",
       "reset widgets": "오버레이 위젯 크기 및 위치 초기화",
       "opacity": "불투명도"
-    }
+    },
+    "reportHub": "Reporter Hub"
   },
   "trade market": {
     "trade market": "통합 거래소",
@@ -323,6 +325,8 @@
       "type unitPrice description": "산출 1개당 가격이 가장 싼 아이템을 찾습니다.",
       "type shoppingList description": "필요한 아이템을 다 사는 데 드는 총액을 계산합니다.",
       "type profit description": "재료비와 결과물 판매가를 비교해 차익을 계산합니다.",
+      "type recipeCompare": "제작법 비교",
+      "type recipeCompare description": "여러 제작법의 재료비를 비교해 가장 싼 방법을 찾습니다.",
       "yield amount": "산출량",
       "add custom item": "거래 불가 아이템 직접 추가",
       "custom item name": "아이템 이름",
@@ -436,6 +440,182 @@
     "recentlyAppliedEmpty": "최근 지원 내역이 없습니다.",
     "myPosts": "작성한 모집",
     "myPostsEmpty": "최근 작성한 모집이 없습니다."
+  },
+  "reportHub": {
+    "reportHub": "Reporter Hub",
+    "channels": "채널별 현황",
+    "reporters": "제보자",
+    "notAvailable": "이 지역은 아직 준비 중입니다.",
+    "target": {
+      "BHEG": "비겁한 베그",
+      "MUDSTER": "거대한 진흙 괴물",
+      "WHALE": "대왕 고래",
+      "MARETTA": "공허한 마레타",
+      "SUN": "해",
+      "MOON": "달",
+      "EARTH": "땅",
+      "GOLDEN_BELL": "골든벨"
+    },
+    "channelArea": {
+      "season": "시즌",
+      "odyllita": "오딜리타",
+      "kamasylvia": "카마실비아",
+      "calpheon": "칼페온",
+      "balenos": "발레노스",
+      "valencia": "발렌시아",
+      "serendia": "세렌디아",
+      "mediah": "메디아",
+      "ulukita": "울루키타",
+      "epheria": "에페리아",
+      "heidel": "하이델",
+      "edania": "에다니아",
+      "olvia": "올비아",
+      "arsha": "아르샤",
+      "arsha_nameless": "아르샤: 무명",
+      "patrigio": "파트리지오"
+    },
+    "section": {
+      "boss": "필드 · 수렵 보스",
+      "buff": "버프"
+    },
+    "phase": {
+      "active": "출현 중",
+      "waiting": "대기",
+      "possible": "출현 가능",
+      "presumed": "출현 추정",
+      "ended": "종료",
+      "unknown": "정보 없음",
+      "buffActive": "활성",
+      "spotted": "발견",
+      "killed": "사망"
+    },
+    "time": {
+      "untilPossible": "출현 가능까지 {time}",
+      "possibleUntil": "최대 {time}까지",
+      "respawnIn": "재출현까지 {time}",
+      "elapsed": "{time} 경과",
+      "despawnIn": "소멸까지 {time}",
+      "remaining": "{time} 남음",
+      "lastConfirmed": "마지막 확인 {time} 전",
+      "minutes": "{n}분",
+      "hoursMinutes": "{h}시간 {m}분",
+      "ago": "{time} 전"
+    },
+    "reportCount": "제보 {n}회",
+    "followerCount": "팔로워 {n}",
+    "uncertain": "점검 이후 확인 안 됨",
+    "otherChannel": "다른 채널에서 출현",
+    "selectChannel": "채널 선택",
+    "maintenanceInProgress": "서버 점검 중",
+    "maintenanceUnconfirmed": "점검 제보가 있습니다 (확인 중)",
+    "askServerOpen": "오늘은 정기점검일입니다. 서버가 열렸나요?",
+    "reportServerOpen": "서버 열림",
+    "reportMaintenanceStart": "점검 시작",
+    "maintenance": "점검",
+    "action": {
+      "spotted": "출현",
+      "killed": "처치",
+      "marettaSpotted": "발견",
+      "marettaKilled": "사망"
+    },
+    "chip": {
+      "now": "방금",
+      "minutesAgo": "{n}분 전"
+    },
+    "remainingQuestion": "남은 시간은?",
+    "reported": "제보했습니다",
+    "undo": "취소",
+    "canceled": "제보를 취소했습니다",
+    "tooManyRequests": "같은 제보는 잠시 후 다시 할 수 있습니다",
+    "follow": "팔로우",
+    "unfollow": "팔로우 해제",
+    "block": "차단",
+    "unblock": "차단 해제",
+    "following": "팔로우 중",
+    "blocked": "차단됨",
+    "recentReports": "최근 제보",
+    "noReporters": "아직 제보자가 없습니다",
+    "filter": {
+      "all": "전체"
+    },
+    "sortByRespawn": "다음 출현 순",
+    "notificationSettings": "알림 설정",
+    "notify": "알림 받기",
+    "notifyDescription": "팔로우한 제보자의 제보를 알려줍니다. 아무도 팔로우하지 않았다면 {n}명 이상 확인된 제보를 알려줍니다.",
+    "notifyLoginRequired": "웹·안드로이드에서 알림을 받으려면 로그인이 필요합니다.",
+    "alertTarget": "알림 받을 대상",
+    "serverOpenAlert": "서버 열림",
+    "saved": "저장했습니다",
+    "overlay": "Reporter Hub",
+    "overlayTargets": "오버레이에 표시할 대상",
+    "overlayEmpty": "표시할 정보가 없습니다",
+    "alert": {
+      "title": "Reporter Hub",
+      "spawnedAt": "{target} 출현 · {channel} · {time}",
+      "spawned": "{target} 출현 · {time}",
+      "killed": "{target} 처치 · {channel} · {time}",
+      "activated": "{target} 활성 · {channel} · {time}부터",
+      "serverOpen": "서버 열림 · {time}",
+      "by": "{reporter} 제보"
+    },
+    "now": "지금",
+    "nowEmpty": "아직 들어온 제보가 없어요. 게임에서 보스나 버프를 보면 알려주세요.",
+    "nowShared": "{target} {n}채널",
+    "nowSpotted": "{target} 출현 {n}",
+    "nowPresumed": "{target} 출현 추정 {n}",
+    "channelCount": "{n}채널",
+    "caption": {
+      "despawn": "후 소멸",
+      "possible": "안에 출현 (최대 {time})",
+      "untilPossible": "후 출현 가능",
+      "respawn": "후 재출현",
+      "remaining": "남음",
+      "sinceSpotted": "발견 후",
+      "sinceRespawn": "재출현 예정 시각 후",
+      "table": "숫자 = 남은 분",
+      "byRemaining": "남은 시간 순"
+    },
+    "phaseShort": {
+      "active": "출현",
+      "presumed": "추정",
+      "waiting": "대기",
+      "possible": "가능",
+      "ended": "끝",
+      "unknown": "-"
+    },
+    "column": {
+      "channel": "채널",
+      "lastConfirmed": "마지막 확인"
+    },
+    "reportSpawn": "출현 제보",
+    "viewChannels": "채널별 보기",
+    "noActiveChannel": "활성 채널 없음",
+    "serverNormal": "서버 정상",
+    "nextRegularMaintenance": "다음 정기점검 {day}",
+    "maintenanceReset": "점검 전 정보는 점검이 끝나면 모두 초기화돼요.",
+    "regularMaintenanceToday": "오늘은 정기점검일이에요",
+    "askServerOpenShort": "서버가 열렸다면 알려주세요",
+    "activeChannels": "켜진 채널 {n} / {total}",
+    "onlyActive": "켜진 채널만",
+    "noActiveChannelHint": "지금 켜진 채널이 없어요. '전체'에서 채널을 눌러 알려주세요.",
+    "restUnknown": "나머지 {n}개 채널은 정보 없음",
+    "whenSeen": "언제 봤나요?",
+    "cancelHint": "제보 후 5초 안에 취소할 수 있어요.",
+    "buffName": "{target} 버프",
+    "stillActive": "지금도 켜져 있어요 · 확인",
+    "remainingQuestionNew": "새로 켜졌다면, 게임에 보이는 남은 시간은?",
+    "confirmed": "+{n} 확인",
+    "followHint": {
+      "title": "믿을 만한 제보자를 팔로우하세요",
+      "body": "팔로우한 사람의 제보만 알림으로 받아요. 아무도 팔로우하지 않으면 {n}명 이상 확인된 제보만 받아요."
+    },
+    "tab": {
+      "recent": "최근 7일",
+      "following": "팔로우 중 {n}"
+    },
+    "recentShort": "{n}회",
+    "totalAndFollowers": "누적 {total}회 · 팔로워 {followers}",
+    "noReportHint": "출현을 보면 알려주세요."
   },
   "shipUpgrading": {
     "shipUpgrading": "선박 증축",

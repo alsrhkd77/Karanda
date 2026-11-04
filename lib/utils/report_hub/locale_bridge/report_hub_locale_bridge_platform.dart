@@ -1,0 +1,1 @@
+void publishReportHubLocalePlatform(String locale) {}

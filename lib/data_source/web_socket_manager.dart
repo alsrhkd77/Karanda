@@ -32,6 +32,12 @@ class WebSocketManager {
 
   final Map<String, _Subscription> _subscription = {};
 
+  final _connected = StreamController<void>.broadcast();
+
+  /// 서버에 (재)연결되어 기존 구독 복원을 마칠 때마다 emit한다.
+  /// 연결이 끊긴 동안 놓친 메시지가 있을 수 있으므로, 스냅샷+델타 방식 기능은 이때 스냅샷을 다시 받는다.
+  Stream<void> get connectedStream => _connected.stream;
+
   WebSocketManager() {
     if (kIsWeb) {
       _webVisibility.debouncedStatusStream.listen((visible) {
@@ -257,6 +263,7 @@ class WebSocketManager {
           sub.unsubscribeFn = fn;
           sub.generation = generation;
         }
+        if (generation == _generation) _connected.add(null);
       },
     );
   }

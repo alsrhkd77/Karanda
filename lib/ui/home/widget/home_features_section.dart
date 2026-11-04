@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:karanda/ui/core/theme/features_icon.dart';
 import 'package:karanda/utils/extension/go_router_extension.dart';
 
 class HomeFeaturesSection extends StatelessWidget {
@@ -64,6 +65,11 @@ class HomeFeaturesSection extends StatelessWidget {
           title: context.tr("world boss.world boss"),
           icon: FontAwesomeIcons.dragon,
           path: '/world-boss',
+        ),
+        _Tile(
+          title: context.tr("reportHub.reportHub"),
+          icon: FeaturesIcon.reportHub,
+          path: '/report-hub',
         ),
         _Tile(
           title: context.tr("overlay.overlay"),

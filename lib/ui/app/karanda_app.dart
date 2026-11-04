@@ -7,6 +7,8 @@ import 'package:karanda/data_source/bdo_item_info_data_source.dart';
 import 'package:karanda/data_source/bdo_news_api.dart';
 import 'package:karanda/data_source/bdo_news_topic_subscriber.dart';
 import 'package:karanda/data_source/party_finder_api.dart';
+import 'package:karanda/data_source/report_hub_api.dart';
+import 'package:karanda/data_source/report_hub_settings_data_source.dart';
 import 'package:karanda/data_source/app_settings_data_source.dart';
 import 'package:karanda/data_source/audio_player_data_source.dart';
 import 'package:karanda/data_source/auth_api.dart';
@@ -23,6 +25,7 @@ import 'package:karanda/data_source/version_data_source.dart';
 import 'package:karanda/data_source/web_socket_manager.dart';
 import 'package:karanda/data_source/world_boss_data_source.dart';
 import 'package:karanda/repository/party_finder_repository.dart';
+import 'package:karanda/repository/report_hub_repository.dart';
 import 'package:karanda/repository/app_notification_repository.dart';
 import 'package:karanda/repository/app_settings_repository.dart';
 import 'package:karanda/repository/audio_player_repository.dart';
@@ -39,6 +42,7 @@ import 'package:karanda/repository/version_repository.dart';
 import 'package:karanda/repository/world_boss_repository.dart';
 import 'package:karanda/route.dart';
 import 'package:karanda/service/party_finder_service.dart';
+import 'package:karanda/service/report_hub_service.dart';
 import 'package:karanda/service/app_notification_service.dart';
 import 'package:karanda/service/app_settings_service.dart';
 import 'package:karanda/service/auth_service.dart';
@@ -51,6 +55,7 @@ import 'package:karanda/service/version_service.dart';
 import 'package:karanda/service/world_boss_service.dart';
 import 'package:karanda/ui/core/theme/app_theme.dart';
 import 'package:karanda/ui/settings/controller/settings_controller.dart';
+import 'package:karanda/utils/report_hub/locale_bridge/report_hub_locale_bridge.dart';
 import 'package:provider/provider.dart';
 
 class KarandaApp extends StatelessWidget {
@@ -261,9 +266,33 @@ class KarandaApp extends StatelessWidget {
           ),
           lazy: kIsWeb || !Platform.isWindows,
         ),
+        Provider(create: (context) => ReportHubApi()),
+        Provider(create: (context) => ReportHubSettingsDataSource()),
+        Provider(
+          create: (context) => ReportHubRepository(
+            api: context.read(),
+            settingsDataSource: context.read(),
+            webSocketManager: context.read(),
+          ),
+        ),
+        // Windows는 알림(WS)·오버레이 때문에 즉시 생성, Web·Android는 화면이 구독할 때 연결한다
+        Provider(
+          create: (context) => ReportHubService(
+            repository: context.read(),
+            appSettingsRepository: context.read(),
+            authRepository: context.read(),
+            notificationRepository: context.read(),
+            overlayRepository: context.read(),
+            userFcmSettingsRepository: context.read(),
+            timeRepository: context.read(),
+          ),
+          lazy: kIsWeb || !Platform.isWindows,
+        ),
       ],
       child: Consumer(
         builder: (context, SettingsController controller, child) {
+          // (Web) Reporter Hub 백그라운드 알림을 사용자 언어로 만들 수 있게 서비스 워커에 언어를 알린다
+          if (kIsWeb) publishReportHubLocale(context.locale.toString());
           return MaterialApp.router(
             debugShowCheckedModeBanner: false,
             scaffoldMessengerKey: scaffoldMessengerKey,

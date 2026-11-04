@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:karanda/enums/features.dart';
+import 'package:karanda/model/report_hub/report_hub_alert.dart';
 
 class AppNotificationMessage {
   final Features feature;
@@ -25,6 +26,17 @@ class AppNotificationMessage {
           : List<String>.from(json["contentsArgs"]),
       route: json["route"],
       mdContents: json["mdContents"] ?? false,
+    );
+  }
+
+  /// Reporter Hub 알림. 문구는 사용자 언어로 이미 만들어진 [body]를 그대로 쓴다.
+  factory AppNotificationMessage.reportHub(ReportHubAlert alert, String body) {
+    return AppNotificationMessage(
+      feature: Features.reportHub,
+      contentsKey: "notifications",
+      contentsArgs: [body],
+      route: alert.route,
+      mdContents: false,
     );
   }
 

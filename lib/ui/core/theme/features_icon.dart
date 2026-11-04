@@ -11,12 +11,15 @@ abstract class FeaturesIcon {
 
   static IconData get news => FontAwesomeIcons.newspaper;
 
+  static IconData get reportHub => FontAwesomeIcons.circleNodes;
+
   static IconData byFeature(Features feature) {
     return switch (feature) {
       Features.worldBoss => worldBoss,
       Features.partyFinder => partyFinder,
       Features.notifications => notifications,
       Features.news => news,
+      Features.reportHub => reportHub,
     };
   }
 }

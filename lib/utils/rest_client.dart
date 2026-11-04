@@ -71,6 +71,7 @@ abstract final class RestClient {
   static Future<http.Response> put(
     String path, {
     Map<String, String>? headers,
+    Map<String, dynamic>? parameters,
     Object? body,
     Encoding? encoding,
     bool json = false,
@@ -79,7 +80,7 @@ abstract final class RestClient {
     return _withClient(
       function: (client) {
         return client.put(
-          _uri(path: path),
+          _uri(path: path, parameters: parameters),
           headers: headers,
           body: body,
           encoding: encoding ?? Encoding.getByName('utf-8'),
@@ -93,6 +94,7 @@ abstract final class RestClient {
   static Future<http.Response> patch(
     String path, {
     Map<String, String>? headers,
+    Map<String, dynamic>? parameters,
     Object? body,
     Encoding? encoding,
     bool json = false,
@@ -101,7 +103,7 @@ abstract final class RestClient {
     return _withClient(
       function: (client) {
         return client.patch(
-          _uri(path: path),
+          _uri(path: path, parameters: parameters),
           headers: headers,
           body: body,
           encoding: encoding ?? Encoding.getByName('utf-8'),
@@ -115,6 +117,7 @@ abstract final class RestClient {
   static Future<http.Response> delete(
     String path, {
     Map<String, String>? headers,
+    Map<String, dynamic>? parameters,
     Object? body,
     Encoding? encoding,
     bool json = false,
@@ -123,7 +126,7 @@ abstract final class RestClient {
     return _withClient(
       function: (client) {
         return client.delete(
-          _uri(path: path),
+          _uri(path: path, parameters: parameters),
           headers: headers,
           body: body,
           encoding: encoding ?? Encoding.getByName('utf-8'),

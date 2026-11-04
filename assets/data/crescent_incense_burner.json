@@ -1,6 +1,8 @@
 {
   "id": "crescent_incense_burner",
-  "name": "crescent_incense_burner",
+  "name": {
+    "key": "trade market.crescent_incense_burner"
+  },
   "type": "recipeCompare",
   "tax": {
     "enabled": false,
@@ -13,197 +15,173 @@
   "items": [],
   "variants": [
     {
-      "name": "trade market.builtin.recipe 1",
+      "name": {
+        "key": "trade market.builtin.recipe 1"
+      },
       "items": [
         {
-          "source": "offMarket",
-          "code": null,
-          "custom name": "trade market.builtin.censer mold",
-          "enhancement level": 0,
+          "kind": "custom",
           "quantity": 1,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "name": {
+            "key": "trade market.builtin.censer mold"
+          },
+          "price": null
         },
         {
-          "source": "market",
+          "kind": "catalog",
+          "quantity": 100,
+          "yield amount": 1,
+          "role": "material",
           "code": 4059,
-          "custom name": null,
           "enhancement level": 0,
-          "quantity": 100,
-          "yield amount": 1,
-          "off market price": null,
-          "components": [],
-          "role": "material",
-          "slot": null
+          "tradable": true,
+          "manual price": null
         },
         {
-          "source": "market",
+          "kind": "catalog",
+          "quantity": 100,
+          "yield amount": 1,
+          "role": "material",
           "code": 4062,
-          "custom name": null,
           "enhancement level": 0,
-          "quantity": 100,
-          "yield amount": 1,
-          "off market price": null,
-          "components": [],
-          "role": "material",
-          "slot": null
+          "tradable": true,
+          "manual price": null
         },
         {
-          "source": "market",
+          "kind": "catalog",
+          "quantity": 100,
+          "yield amount": 1,
+          "role": "material",
           "code": 4259,
-          "custom name": null,
           "enhancement level": 0,
-          "quantity": 100,
-          "yield amount": 1,
-          "off market price": null,
-          "components": [],
-          "role": "material",
-          "slot": null
+          "tradable": true,
+          "manual price": null
         },
         {
-          "source": "market",
-          "code": 4266,
-          "custom name": null,
-          "enhancement level": 0,
+          "kind": "catalog",
           "quantity": 100,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "code": 4266,
+          "enhancement level": 0,
+          "tradable": true,
+          "manual price": null
         }
       ]
     },
     {
-      "name": "trade market.builtin.recipe 2",
+      "name": {
+        "key": "trade market.builtin.recipe 2"
+      },
       "items": [
         {
-          "source": "offMarket",
-          "code": null,
-          "custom name": "trade market.builtin.censer mold",
-          "enhancement level": 0,
+          "kind": "custom",
           "quantity": 1,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "name": {
+            "key": "trade market.builtin.censer mold"
+          },
+          "price": null
         },
         {
-          "source": "market",
+          "kind": "catalog",
+          "quantity": 100,
+          "yield amount": 1,
+          "role": "material",
           "code": 4059,
-          "custom name": null,
           "enhancement level": 0,
-          "quantity": 100,
-          "yield amount": 1,
-          "off market price": null,
-          "components": [],
-          "role": "material",
-          "slot": null
+          "tradable": true,
+          "manual price": null
         },
         {
-          "source": "market",
+          "kind": "catalog",
+          "quantity": 100,
+          "yield amount": 1,
+          "role": "material",
           "code": 4062,
-          "custom name": null,
           "enhancement level": 0,
-          "quantity": 100,
-          "yield amount": 1,
-          "off market price": null,
-          "components": [],
-          "role": "material",
-          "slot": null
+          "tradable": true,
+          "manual price": null
         },
         {
-          "source": "offMarket",
-          "code": null,
-          "custom name": "trade market.builtin.melody of stars item",
-          "enhancement level": 0,
+          "kind": "custom",
           "quantity": 25,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "name": {
+            "key": "trade market.builtin.melody of stars item"
+          },
+          "price": null
         },
         {
-          "source": "offMarket",
-          "code": null,
-          "custom name": "trade market.builtin.lightstone crystal",
-          "enhancement level": 0,
+          "kind": "custom",
           "quantity": 300,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "name": {
+            "key": "trade market.builtin.lightstone crystal"
+          },
+          "price": null
         }
       ]
     },
     {
-      "name": "trade market.builtin.recipe 3",
+      "name": {
+        "key": "trade market.builtin.recipe 3"
+      },
       "items": [
         {
-          "source": "offMarket",
-          "code": null,
-          "custom name": "trade market.builtin.censer mold",
-          "enhancement level": 0,
+          "kind": "custom",
           "quantity": 1,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "name": {
+            "key": "trade market.builtin.censer mold"
+          },
+          "price": null
         },
         {
-          "source": "market",
+          "kind": "catalog",
+          "quantity": 1000,
+          "yield amount": 1,
+          "role": "material",
           "code": 4058,
-          "custom name": null,
           "enhancement level": 0,
-          "quantity": 1000,
-          "yield amount": 1,
-          "off market price": null,
-          "components": [],
-          "role": "material",
-          "slot": null
+          "tradable": true,
+          "manual price": null
         },
         {
-          "source": "market",
+          "kind": "catalog",
+          "quantity": 1000,
+          "yield amount": 1,
+          "role": "material",
           "code": 4061,
-          "custom name": null,
           "enhancement level": 0,
-          "quantity": 1000,
-          "yield amount": 1,
-          "off market price": null,
-          "components": [],
-          "role": "material",
-          "slot": null
+          "tradable": true,
+          "manual price": null
         },
         {
-          "source": "offMarket",
-          "code": null,
-          "custom name": "trade market.builtin.alchemy catalyst",
-          "enhancement level": 0,
+          "kind": "custom",
           "quantity": 400,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "name": {
+            "key": "trade market.builtin.alchemy catalyst"
+          },
+          "price": null
         },
         {
-          "source": "offMarket",
-          "code": null,
-          "custom name": "trade market.builtin.lightstone crystal",
-          "enhancement level": 0,
+          "kind": "custom",
           "quantity": 300,
           "yield amount": 1,
-          "off market price": null,
-          "components": [],
           "role": "material",
-          "slot": null
+          "name": {
+            "key": "trade market.builtin.lightstone crystal"
+          },
+          "price": null
         }
       ]
     }

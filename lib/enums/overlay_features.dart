@@ -6,4 +6,5 @@ enum OverlayFeatures {
   partyFinder,
   bdoTime,
   mirroring,
+  reportHub,
 }

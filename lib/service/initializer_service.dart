@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:karanda/utils/report_hub/report_hub_push.dart';
 import 'package:karanda/model/initializer_status.dart';
 import 'package:karanda/repository/app_settings_repository.dart';
 import 'package:karanda/repository/audio_player_repository.dart';
@@ -267,6 +268,10 @@ class InitializerService {
       await _authRepository.login();
     }
     await _audioPlayerRepository.init();
+    // Reporter Hub 로컬 알림: 탭하면 해당 화면으로, 알림으로 앱이 시작됐으면 그 화면으로 이동
+    await ReportHubPush.initialize(onTap: (route) => _router.goWithGa(route));
+    final launchRoute = await ReportHubPush.launchRoute();
+    if (launchRoute != null) _router.goWithGa(launchRoute);
     _log.info('App initialized (Android)');
     AppLinks().uriLinkStream.listen((uri) {
       if(uri.hasQuery){

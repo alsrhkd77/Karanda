@@ -1,3 +1,3 @@
 enum Features {
-  worldBoss, partyFinder, notifications, news
+  worldBoss, partyFinder, notifications, news, reportHub
 }

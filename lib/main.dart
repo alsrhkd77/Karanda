@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:karanda/firebase_options.dart';
 import 'package:karanda/ui/app/karanda_app.dart';
 import 'package:karanda/ui/overlay_app/widgets/overlay_app.dart';
 import 'package:karanda/utils/command_line_arguments.dart';
+import 'package:karanda/utils/report_hub/report_hub_push.dart';
 import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
@@ -71,6 +73,10 @@ Future<void> main(List<String> args) async {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
+    }
+    if (!kIsWeb && Platform.isAndroid) {
+      // Reporter Hub 데이터 메시지를 앱 종료·백그라운드에서도 사용자 언어로 표시 (웹은 서비스 워커가 담당)
+      FirebaseMessaging.onBackgroundMessage(reportHubBackgroundMessageHandler);
     }
     //WebSocketManager();
     MediaKit.ensureInitialized();

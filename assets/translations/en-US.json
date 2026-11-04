@@ -75,6 +75,7 @@
     "retry": "Retry"
   },
   "update": {
+    "available": "New update {}",
     "new version": "Version {}",
     "change log": "What's new",
     "update now": "Update now",
@@ -233,7 +234,8 @@
       "select display": "Select display",
       "reset widgets": "Reset Overlay widgets size & position",
       "opacity": "Opacity"
-    }
+    },
+    "reportHub": "Reporter Hub"
   },
   "trade market": {
     "trade market": "Trade market",
@@ -323,6 +325,8 @@
       "type unitPrice description": "Finds the cheapest price per unit produced.",
       "type shoppingList description": "Adds up what it costs to buy everything.",
       "type profit description": "Compares material cost against result value.",
+      "type recipeCompare": "Recipe comparison",
+      "type recipeCompare description": "Compares material costs across recipes to find the cheapest one.",
       "yield amount": "Yield",
       "add custom item": "Add a non-tradable item",
       "custom item name": "Item name",
@@ -436,6 +440,182 @@
     "recentlyAppliedEmpty": "No recent applications found",
     "myPosts": "My posts",
     "myPostsEmpty": "No recent recruitment posts created"
+  },
+  "reportHub": {
+    "reportHub": "Reporter Hub",
+    "channels": "By channel",
+    "reporters": "Reporters",
+    "notAvailable": "Not available in this region yet.",
+    "target": {
+      "BHEG": "Dastardly Bheg",
+      "MUDSTER": "Giant Mudster",
+      "WHALE": "Whale",
+      "MARETTA": "Maretta",
+      "SUN": "Sun",
+      "MOON": "Moon",
+      "EARTH": "Earth",
+      "GOLDEN_BELL": "Golden Bell"
+    },
+    "channelArea": {
+      "season": "Season",
+      "odyllita": "Odyllita",
+      "kamasylvia": "Kamasylvia",
+      "calpheon": "Calpheon",
+      "balenos": "Balenos",
+      "valencia": "Valencia",
+      "serendia": "Serendia",
+      "mediah": "Mediah",
+      "ulukita": "Ulukita",
+      "epheria": "Epheria",
+      "heidel": "Heidel",
+      "edania": "Edania",
+      "olvia": "Olvia",
+      "arsha": "Arsha",
+      "arsha_nameless": "No-Name Arsha",
+      "patrigio": "Patrigio"
+    },
+    "section": {
+      "boss": "Field · Hunting bosses",
+      "buff": "Buffs"
+    },
+    "phase": {
+      "active": "Spawned",
+      "waiting": "Waiting",
+      "possible": "May spawn",
+      "presumed": "Likely up",
+      "ended": "Ended",
+      "unknown": "No info",
+      "buffActive": "Active",
+      "spotted": "Spotted",
+      "killed": "Killed"
+    },
+    "time": {
+      "untilPossible": "May spawn in {time}",
+      "possibleUntil": "Until {time} at the latest",
+      "respawnIn": "Respawns in {time}",
+      "elapsed": "{time} ago",
+      "despawnIn": "Despawns in {time}",
+      "remaining": "{time} left",
+      "lastConfirmed": "Last confirmed {time} ago",
+      "minutes": "{n}m",
+      "hoursMinutes": "{h}h {m}m",
+      "ago": "{time} ago"
+    },
+    "reportCount": "{n} reports",
+    "followerCount": "{n} followers",
+    "uncertain": "Unconfirmed after maintenance",
+    "otherChannel": "Spawned in another channel",
+    "selectChannel": "Select channel",
+    "maintenanceInProgress": "Server maintenance in progress",
+    "maintenanceUnconfirmed": "Maintenance reported (unconfirmed)",
+    "askServerOpen": "Today is the regular maintenance day. Is the server open?",
+    "reportServerOpen": "Server open",
+    "reportMaintenanceStart": "Maintenance started",
+    "maintenance": "Maintenance",
+    "action": {
+      "spotted": "Spawned",
+      "killed": "Killed",
+      "marettaSpotted": "Spotted",
+      "marettaKilled": "Killed"
+    },
+    "chip": {
+      "now": "Just now",
+      "minutesAgo": "{n}m ago"
+    },
+    "remainingQuestion": "Time left?",
+    "reported": "Reported",
+    "undo": "Undo",
+    "canceled": "Report canceled",
+    "tooManyRequests": "You can report the same thing again in a moment",
+    "follow": "Follow",
+    "unfollow": "Unfollow",
+    "block": "Block",
+    "unblock": "Unblock",
+    "following": "Following",
+    "blocked": "Blocked",
+    "recentReports": "Recent reports",
+    "noReporters": "No reporters yet",
+    "filter": {
+      "all": "All"
+    },
+    "sortByRespawn": "Next spawn first",
+    "notificationSettings": "Notification settings",
+    "notify": "Receive notifications",
+    "notifyDescription": "Notifies reports from reporters you follow. If you follow no one, notifies reports confirmed by {n} or more people.",
+    "notifyLoginRequired": "Login is required to receive notifications on web and Android.",
+    "alertTarget": "Notify me about",
+    "serverOpenAlert": "Server open",
+    "saved": "Saved",
+    "overlay": "Reporter Hub",
+    "overlayTargets": "Targets to show on overlay",
+    "overlayEmpty": "Nothing to show",
+    "alert": {
+      "title": "Reporter Hub",
+      "spawnedAt": "{target} spawned · {channel} · {time}",
+      "spawned": "{target} spawned · {time}",
+      "killed": "{target} killed · {channel} · {time}",
+      "activated": "{target} active · {channel} · from {time}",
+      "serverOpen": "Server is open · {time}",
+      "by": "by {reporter}"
+    },
+    "now": "Now",
+    "nowEmpty": "No reports yet. Let others know when you see a boss or buff in game.",
+    "nowShared": "{target} · {n} ch",
+    "nowSpotted": "{target} up · {n}",
+    "nowPresumed": "{target} likely up · {n}",
+    "channelCount": "{n} ch",
+    "caption": {
+      "despawn": "until despawn",
+      "possible": "left in spawn window (until {time})",
+      "untilPossible": "until it can spawn",
+      "respawn": "until respawn",
+      "remaining": "left",
+      "sinceSpotted": "since spotted",
+      "sinceRespawn": "past respawn time",
+      "table": "Numbers = minutes left",
+      "byRemaining": "By time left"
+    },
+    "phaseShort": {
+      "active": "Up",
+      "presumed": "Likely",
+      "waiting": "Wait",
+      "possible": "Soon",
+      "ended": "Done",
+      "unknown": "-"
+    },
+    "column": {
+      "channel": "Channel",
+      "lastConfirmed": "Last confirmed"
+    },
+    "reportSpawn": "Report spawn",
+    "viewChannels": "By channel",
+    "noActiveChannel": "No active channels",
+    "serverNormal": "Server online",
+    "nextRegularMaintenance": "Next maintenance {day}",
+    "maintenanceReset": "Everything reported before maintenance is reset once it ends.",
+    "regularMaintenanceToday": "Today is regular maintenance day",
+    "askServerOpenShort": "Let others know when the server is back",
+    "activeChannels": "Active {n} / {total}",
+    "onlyActive": "Active channels only",
+    "noActiveChannelHint": "Nothing active right now. Tap a channel under 'All' to report.",
+    "restUnknown": "{n} other channels have no info",
+    "whenSeen": "When did you see it?",
+    "cancelHint": "You can undo within 5 seconds.",
+    "buffName": "{target} buff",
+    "stillActive": "Still active · Confirm",
+    "remainingQuestionNew": "If it was just turned on, how much time is left in game?",
+    "confirmed": "+{n} confirmed",
+    "followHint": {
+      "title": "Follow reporters you trust",
+      "body": "You only get alerts for reports from people you follow. If you follow no one, you get reports confirmed by {n} or more people."
+    },
+    "tab": {
+      "recent": "Last 7 days",
+      "following": "Following {n}"
+    },
+    "recentShort": "{n}",
+    "totalAndFollowers": "Total {total} · {followers} followers",
+    "noReportHint": "Let others know when you see it spawn."
   },
   "shipUpgrading": {
     "shipUpgrading": "Ship Upgrading",

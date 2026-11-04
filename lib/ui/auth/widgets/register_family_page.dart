@@ -137,7 +137,7 @@ class _RegisterFamilyPageState extends State<RegisterFamilyPage> {
                     );
                   } else if (!value!.contains("profileTarget=") ||
                       !value.startsWith('https://')) {
-                    return context.tr("validate.invalidFormat");
+                    return context.tr("validator.invalidFormat");
                   }
                   return null;
                 },

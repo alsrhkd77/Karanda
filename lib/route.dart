@@ -1,3 +1,8 @@
+import 'package:karanda/ui/overlay/widgets/report_hub_overlay_settings_page.dart';
+import 'package:karanda/ui/report_hub/widgets/report_hub_channel_page.dart';
+import 'package:karanda/ui/report_hub/widgets/report_hub_notification_settings_page.dart';
+import 'package:karanda/ui/report_hub/widgets/report_hub_page.dart';
+import 'package:karanda/ui/report_hub/widgets/reporter_list_page.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +13,7 @@ import 'package:karanda/enums/overlay_features.dart';
 import 'package:karanda/obs_widgets/obs_bdo_timer/obs_bdo_timer_page.dart';
 import 'package:karanda/obs_widgets/partrigio_page.dart';
 import 'package:karanda/service/auth_service.dart';
+import 'package:karanda/service/trade_market_service.dart';
 import 'package:karanda/ui/auth/widgets/auth_error_page.dart';
 import 'package:karanda/ui/auth/widgets/auth_info_page.dart';
 import 'package:karanda/ui/auth/widgets/auth_page.dart';
@@ -182,7 +188,7 @@ final GoRouter router = GoRouter(
                         .map((value) => value.name)
                         .contains(state.pathParameters["region"]) ||
                     !state.pathParameters.containsKey("code")) {
-                  return 'not-found';
+                  return '/not-found';
                 }
                 return null;
               },
@@ -199,7 +205,7 @@ final GoRouter router = GoRouter(
                     !BDORegion.gameRegions
                         .map((value) => value.name)
                         .contains(state.pathParameters["region"])) {
-                  return 'not-found';
+                  return '/not-found';
                 }
                 return null;
               },
@@ -212,11 +218,12 @@ final GoRouter router = GoRouter(
                 return TradeMarketTemplateEditorPage(region: region);
               },
               redirect: (BuildContext context, GoRouterState state) {
-                if (!state.pathParameters.containsKey("region") ||
+                if (!TradeMarketService.userTemplatesEnabled ||
+                    !state.pathParameters.containsKey("region") ||
                     !BDORegion.gameRegions
                         .map((value) => value.name)
                         .contains(state.pathParameters["region"])) {
-                  return 'not-found';
+                  return '/not-found';
                 }
                 return null;
               },
@@ -232,12 +239,13 @@ final GoRouter router = GoRouter(
                 );
               },
               redirect: (BuildContext context, GoRouterState state) {
-                if (!state.pathParameters.containsKey("region") ||
+                if (!TradeMarketService.userTemplatesEnabled ||
+                    !state.pathParameters.containsKey("region") ||
                     !BDORegion.gameRegions
                         .map((value) => value.name)
                         .contains(state.pathParameters["region"]) ||
                     !state.pathParameters.containsKey("templateId")) {
-                  return 'not-found';
+                  return '/not-found';
                 }
                 return null;
               },
@@ -257,8 +265,10 @@ final GoRouter router = GoRouter(
                     !BDORegion.gameRegions
                         .map((value) => value.name)
                         .contains(state.pathParameters["region"]) ||
-                    !state.pathParameters.containsKey("templateId")) {
-                  return 'not-found';
+                    !state.pathParameters.containsKey("templateId") ||
+                    !TradeMarketService.isTemplateAccessible(
+                        state.pathParameters["templateId"]!)) {
+                  return '/not-found';
                 }
                 return null;
               },
@@ -275,7 +285,7 @@ final GoRouter router = GoRouter(
                     !BDORegion.gameRegions
                         .map((value) => value.name)
                         .contains(state.pathParameters["region"])) {
-                  return 'not-found';
+                  return '/not-found';
                 }
                 return null;
               },
@@ -285,6 +295,30 @@ final GoRouter router = GoRouter(
         GoRoute(
           path: 'world-boss',
           builder: (context, state) => const WorldBossPage(),
+        ),
+        GoRoute(
+          path: 'report-hub',
+          builder: (context, state) => ReportHubPage(
+            target: state.uri.queryParameters["target"],
+            channel: state.uri.queryParameters["channel"],
+          ),
+          routes: [
+            GoRoute(
+              path: 'channels',
+              builder: (context, state) => ReportHubChannelPage(
+                target: state.uri.queryParameters["target"],
+                channel: state.uri.queryParameters["channel"],
+              ),
+            ),
+            GoRoute(
+              path: 'reporters',
+              builder: (context, state) => const ReporterListPage(),
+            ),
+            GoRoute(
+              path: 'notifications',
+              builder: (context, state) => const ReportHubNotificationSettingsPage(),
+            ),
+          ],
         ),
         GoRoute(
             path: 'overlay',
@@ -300,6 +334,20 @@ final GoRouter router = GoRouter(
                 path: 'world-boss',
                 builder: (context, state) {
                   return WorldBossOverlaySettingsPage(
+                    overlayController: state.extra as OverlayController,
+                  );
+                },
+                redirect: (BuildContext context, GoRouterState state) {
+                  if (kIsWeb || !Platform.isWindows) {
+                    return '/';
+                  }
+                  return null;
+                },
+              ),
+              GoRoute(
+                path: 'report-hub',
+                builder: (context, state) {
+                  return ReportHubOverlaySettingsPage(
                     overlayController: state.extra as OverlayController,
                   );
                 },
@@ -407,7 +455,7 @@ final GoRouter router = GoRouter(
               redirect: (BuildContext context, GoRouterState state) {
                 if (!state.pathParameters.containsKey("postId") ||
                     int.tryParse(state.pathParameters['postId']!) == null) {
-                  return 'not-found';
+                  return '/not-found';
                 }
                 return null;
               },

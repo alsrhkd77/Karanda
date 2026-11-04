@@ -6,6 +6,7 @@ import 'package:karanda/ui/overlay_app/widgets/boss_hp_scale_indicator_overlay_w
 import 'package:karanda/ui/overlay_app/widgets/clock_overlay_widget.dart';
 import 'package:karanda/ui/overlay_app/widgets/exit_edit_mode_button.dart';
 import 'package:karanda/ui/overlay_app/widgets/mirroring_overlay_widget.dart';
+import 'package:karanda/ui/overlay_app/widgets/report_hub_overlay_widget.dart';
 import 'package:karanda/ui/overlay_app/widgets/world_boss_overlay_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +37,7 @@ class OverlayAppScreen extends StatelessWidget {
           BossHpScaleIndicatorOverlayWidget(width: size.width),
           //PartyFinderOverlayWidget(height: size.height),
           WorldBossOverlayWidget(height: size.height),
+          ReportHubOverlayWidget(height: size.height),
           const ExitEditModeButton(),
         ],
       ),

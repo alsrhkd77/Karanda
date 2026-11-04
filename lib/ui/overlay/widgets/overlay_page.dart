@@ -95,6 +95,13 @@ class _OverlayPageState extends State<OverlayPage> {
                   },
                 ),
                 _Tile(
+                  feature: OverlayFeatures.reportHub,
+                  isActivated: activated.contains(OverlayFeatures.reportHub),
+                  onTap: () {
+                    context.go("/overlay/report-hub", extra: controller);
+                  },
+                ),
+                _Tile(
                   feature: OverlayFeatures.mirroring,
                   isActivated: activated.contains(OverlayFeatures.mirroring),
                   onTap: () {

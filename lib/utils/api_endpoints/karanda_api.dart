@@ -57,9 +57,14 @@ abstract final class KarandaApi {
   static const String _bdoNews = "/bdo-news";
   static const String bdoNews = _bdoNews;
   static const String bdoNewsHighlights = "$_bdoNews/highlights";
+  static const String saveReportHubNotificationSettings = "$_fcm/settings/report-hub";
   static const String _reportHub = "/report-hub";
-  static const String getReportStatus = "$_reportHub/status";
-  static const String getReports = "$_reportHub/reports";
-  static const String addReport = "$_reportHub/report";
-  static const String cancelReport = "$_reportHub/cancel";
+  static const String reportHubRegions = "$_reportHub/regions";
+  static const String reportHubPolicy = "$_reportHub/policy";
+  static const String reportHubStatus = "$_reportHub/status";
+  static const String reportHubReports = "$_reportHub/reports";
+  static const String reportHubReport = "$_reportHub/report";
+  static const String reportHubCancel = "$_reportHub/cancel";
+  static const String reportHubReporters = "$_reportHub/reporters";
+  static const String reportHubRelations = "$_reportHub/relations";
 }
