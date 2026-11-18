@@ -13,6 +13,9 @@ abstract final class AppColors {
 
   static const Color discordPrimary = Color.fromRGBO(88, 101, 242, 1);
 
+  /// 성공 표시 (SnackBarKit.success 아이콘, 디스코드 웹훅 전송 성공 등)
+  static const Color success = Colors.green;
+
   /// 파레이 소모 진행률 색상. 25% 단위로 파랑 → 초록 → 노랑 → 주황,
   /// 보유량을 다 쓰면(100% 이상) 빨강.
   static Color parleyUsageColor(double rate) {

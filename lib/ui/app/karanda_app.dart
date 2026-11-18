@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:karanda/data_source/bdo_item_info_data_source.dart';
 import 'package:karanda/data_source/bdo_news_api.dart';
 import 'package:karanda/data_source/bdo_news_topic_subscriber.dart';
+import 'package:karanda/data_source/discord_webhook_api.dart';
+import 'package:karanda/data_source/discord_webhook_settings_data_source.dart';
 import 'package:karanda/data_source/party_finder_api.dart';
 import 'package:karanda/data_source/report_hub_api.dart';
 import 'package:karanda/data_source/report_hub_settings_data_source.dart';
@@ -32,6 +34,7 @@ import 'package:karanda/repository/audio_player_repository.dart';
 import 'package:karanda/repository/auth_repository.dart';
 import 'package:karanda/repository/bdo_item_info_repository.dart';
 import 'package:karanda/repository/bdo_news_repository.dart';
+import 'package:karanda/repository/discord_webhook_repository.dart';
 import 'package:karanda/repository/overlay_repository.dart';
 import 'package:karanda/repository/user_fc_settings_repository.dart';
 import 'package:karanda/repository/time_repository.dart';
@@ -49,6 +52,7 @@ import 'package:karanda/service/auth_service.dart';
 import 'package:karanda/service/bdo_item_info_service.dart';
 import 'package:karanda/service/bdo_news_service.dart';
 import 'package:karanda/service/desktop_service.dart';
+import 'package:karanda/service/discord_webhook_service.dart';
 import 'package:karanda/service/initializer_service.dart';
 import 'package:karanda/service/trade_market_service.dart';
 import 'package:karanda/service/version_service.dart';
@@ -208,6 +212,26 @@ class KarandaApp extends StatelessWidget {
             topicSubscriber: context.read(),
           ),
           lazy: false,
+        ),
+        // Discord 웹훅 (Windows 전용) — BdoNewsRepository 아래에 둔다
+        Provider(create: (context) => DiscordWebhookSettingsDataSource()),
+        Provider(create: (context) => DiscordWebhookApi()),
+        Provider(
+          create: (context) => DiscordWebhookRepository(
+            dataSource: context.read(),
+          ),
+          lazy: kIsWeb || !Platform.isWindows,
+        ),
+        Provider(
+          create: (context) => DiscordWebhookService(
+            repository: context.read(),
+            api: context.read(),
+            bdoNewsRepository: context.read(),
+            appSettingsRepository: context.read(),
+            appNotificationRepository: context.read(),
+          ),
+          dispose: (context, service) => service.dispose(),
+          lazy: kIsWeb || !Platform.isWindows,
         ),
         Provider(create: (context) => WorldBossDataSource()),
         Provider(

@@ -1,6 +1,7 @@
 /// External link address list.
 abstract final class ExternalLinks {
   static const String discord = "https://discord.com";
+  static const String discordWebhookGuide = "https://support.discord.com/hc/articles/228383668";
   static const String karandaAuthErrorPage = "https://www.karanda.kr/auth/error";
   static const String chzzk = "https://chzzk.naver.com/live/e28fd3efe38595427f8e51142c91b247";
   static const String bdoOfficial = "https://www.kr.playblackdesert.com";

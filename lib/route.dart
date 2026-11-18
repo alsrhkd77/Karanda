@@ -40,6 +40,8 @@ import 'package:karanda/ui/settings/widget/settings_page.dart';
 import 'package:karanda/ui/settings/widget/style_settings_page.dart';
 import 'package:karanda/ui/settings/widget/support_karanda_page.dart';
 import 'package:karanda/ui/settings/widget/windows_settings_page.dart';
+import 'package:karanda/ui/discord_webhook/widget/discord_webhook_editor_page.dart';
+import 'package:karanda/ui/discord_webhook/widget/discord_webhook_list_page.dart';
 import 'package:karanda/ui/ship_upgrading/widget/ship_upgrading_page.dart';
 import 'package:karanda/ui/shutdown_scheduler/widget/shutdown_scheduler_page.dart';
 import 'package:karanda/ui/trade_market/presets/widgets/trade_market_cooking_box_preset_page.dart';
@@ -150,6 +152,29 @@ final GoRouter router = GoRouter(
                   }
                   return null;
                 }),
+            GoRoute(
+              path: 'discord-webhook',
+              builder: (context, state) => const DiscordWebhookListPage(),
+              redirect: (BuildContext context, GoRouterState state) {
+                if (kIsWeb || !Platform.isWindows) {
+                  return '/not-found';
+                }
+                return null;
+              },
+              routes: [
+                GoRoute(
+                  path: 'add',
+                  builder: (context, state) => const DiscordWebhookEditorPage(),
+                ),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) => DiscordWebhookEditorPage(
+                    webhookId: state.pathParameters['id'],
+                    changeUrl: state.uri.queryParameters['changeUrl'] == 'true',
+                  ),
+                ),
+              ],
+            ),
             GoRoute(
               path: 'support-karanda',
               builder: (context, state) => const SupportKarandaPage(),

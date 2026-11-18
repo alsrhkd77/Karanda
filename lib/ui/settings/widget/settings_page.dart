@@ -93,6 +93,7 @@ class SettingsPage extends StatelessWidget {
             trailing: Text(controller.appSettings.region.name),
           ),
           const _WindowsTile(),
+          const _DiscordWebhookTile(),
           ListTile(
             onTap: () => launchURL(ExternalLinks.discord),
             leading: const Icon(
@@ -256,6 +257,21 @@ class _WindowsTile extends StatelessWidget {
       onTap: () => context.goWithGa('/settings/windows-settings'),
       leading: const Icon(Icons.desktop_windows_outlined),
       title: Text(context.tr("settings.windows settings")),
+    );
+  }
+}
+
+/// Discord 웹훅 설정 (Windows 전용)
+class _DiscordWebhookTile extends StatelessWidget {
+  const _DiscordWebhookTile();
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb || !Platform.isWindows) return const SizedBox.shrink();
+    return ListTile(
+      onTap: () => context.goWithGa('/settings/discord-webhook'),
+      leading: const Icon(Icons.webhook),
+      title: Text(context.tr("discordWebhook.title")),
     );
   }
 }

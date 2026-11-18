@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:karanda/ui/core/theme/app_colors.dart';
 
 import '../../auth/widgets/auth_page.dart';
 
@@ -56,7 +57,7 @@ class SnackBarKit {
         children: [
           const Padding(
             padding: EdgeInsets.all(4.0),
-            child: Icon(Icons.check_circle_outline, color: Colors.green),
+            child: Icon(Icons.check_circle_outline, color: AppColors.success),
           ),
           Padding(
             padding: const EdgeInsets.all(4.0),
