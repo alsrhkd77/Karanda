@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:karanda/ui/core/theme/features_icon.dart';
 import 'package:karanda/utils/extension/go_router_extension.dart';
+import 'package:karanda/utils/feature_availability.dart';
 
 class HomeFeaturesSection extends StatelessWidget {
   final int count;
@@ -66,11 +67,12 @@ class HomeFeaturesSection extends StatelessWidget {
           icon: FontAwesomeIcons.dragon,
           path: '/world-boss',
         ),
-        _Tile(
-          title: context.tr("reportHub.reportHub"),
-          icon: FeaturesIcon.reportHub,
-          path: '/report-hub',
-        ),
+        if (FeatureAvailability.reportHub)
+          _Tile(
+            title: context.tr("reportHub.reportHub"),
+            icon: FeaturesIcon.reportHub,
+            path: '/report-hub',
+          ),
         _Tile(
           title: context.tr("overlay.overlay"),
           icon: FontAwesomeIcons.layerGroup,

@@ -59,6 +59,7 @@ import 'package:karanda/service/version_service.dart';
 import 'package:karanda/service/world_boss_service.dart';
 import 'package:karanda/ui/core/theme/app_theme.dart';
 import 'package:karanda/ui/settings/controller/settings_controller.dart';
+import 'package:karanda/utils/feature_availability.dart';
 import 'package:karanda/utils/report_hub/locale_bridge/report_hub_locale_bridge.dart';
 import 'package:provider/provider.dart';
 
@@ -220,7 +221,9 @@ class KarandaApp extends StatelessWidget {
           create: (context) => DiscordWebhookRepository(
             dataSource: context.read(),
           ),
-          lazy: kIsWeb || !Platform.isWindows,
+          lazy: !FeatureAvailability.discordWebhook ||
+              kIsWeb ||
+              !Platform.isWindows,
         ),
         Provider(
           create: (context) => DiscordWebhookService(
@@ -231,7 +234,9 @@ class KarandaApp extends StatelessWidget {
             appNotificationRepository: context.read(),
           ),
           dispose: (context, service) => service.dispose(),
-          lazy: kIsWeb || !Platform.isWindows,
+          lazy: !FeatureAvailability.discordWebhook ||
+              kIsWeb ||
+              !Platform.isWindows,
         ),
         Provider(create: (context) => WorldBossDataSource()),
         Provider(
@@ -310,7 +315,7 @@ class KarandaApp extends StatelessWidget {
             userFcmSettingsRepository: context.read(),
             timeRepository: context.read(),
           ),
-          lazy: kIsWeb || !Platform.isWindows,
+          lazy: !FeatureAvailability.reportHub || kIsWeb || !Platform.isWindows,
         ),
       ],
       child: Consumer(

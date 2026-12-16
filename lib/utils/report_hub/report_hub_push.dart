@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:karanda/model/report_hub/report_hub_alert.dart';
+import 'package:karanda/utils/feature_availability.dart';
 import 'package:karanda/utils/report_hub/report_hub_alert_formatter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,6 +23,7 @@ String? reportHubTr(String key) {
 /// 번역 JSON을 불러와 [ReportHubAlertFormatter]로 문구를 만든다. 반드시 최상위 함수여야 한다.
 @pragma('vm:entry-point')
 Future<void> reportHubBackgroundMessageHandler(RemoteMessage message) async {
+  if (!FeatureAvailability.reportHub) return;
   final alert = ReportHubAlert.tryParse(message.data);
   if (alert == null) return;
   WidgetsFlutterBinding.ensureInitialized();

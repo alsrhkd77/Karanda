@@ -8,6 +8,7 @@ import 'package:karanda/ui/overlay_app/widgets/exit_edit_mode_button.dart';
 import 'package:karanda/ui/overlay_app/widgets/mirroring_overlay_widget.dart';
 import 'package:karanda/ui/overlay_app/widgets/report_hub_overlay_widget.dart';
 import 'package:karanda/ui/overlay_app/widgets/world_boss_overlay_widget.dart';
+import 'package:karanda/utils/feature_availability.dart';
 import 'package:provider/provider.dart';
 
 class OverlayAppScreen extends StatelessWidget {
@@ -37,7 +38,8 @@ class OverlayAppScreen extends StatelessWidget {
           BossHpScaleIndicatorOverlayWidget(width: size.width),
           //PartyFinderOverlayWidget(height: size.height),
           WorldBossOverlayWidget(height: size.height),
-          ReportHubOverlayWidget(height: size.height),
+          if (FeatureAvailability.reportHub)
+            ReportHubOverlayWidget(height: size.height),
           const ExitEditModeButton(),
         ],
       ),

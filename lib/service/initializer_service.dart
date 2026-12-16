@@ -17,6 +17,7 @@ import 'package:karanda/service/operation_log_service.dart';
 import 'package:karanda/service/version_service.dart';
 import 'package:karanda/utils/command_line_arguments.dart';
 import 'package:karanda/utils/extension/go_router_extension.dart';
+import 'package:karanda/utils/feature_availability.dart';
 import 'package:logging/logging.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -269,9 +270,11 @@ class InitializerService {
     }
     await _audioPlayerRepository.init();
     // Reporter Hub 로컬 알림: 탭하면 해당 화면으로, 알림으로 앱이 시작됐으면 그 화면으로 이동
-    await ReportHubPush.initialize(onTap: (route) => _router.goWithGa(route));
-    final launchRoute = await ReportHubPush.launchRoute();
-    if (launchRoute != null) _router.goWithGa(launchRoute);
+    if (FeatureAvailability.reportHub) {
+      await ReportHubPush.initialize(onTap: (route) => _router.goWithGa(route));
+      final launchRoute = await ReportHubPush.launchRoute();
+      if (launchRoute != null) _router.goWithGa(launchRoute);
+    }
     _log.info('App initialized (Android)');
     AppLinks().uriLinkStream.listen((uri) {
       if(uri.hasQuery){

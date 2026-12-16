@@ -15,6 +15,7 @@ import 'package:karanda/ui/settings/controller/settings_controller.dart';
 import 'package:karanda/ui/settings/widget/notification_settings_page.dart';
 import 'package:karanda/ui/settings/widget/push_notification_settings_page.dart';
 import 'package:karanda/utils/external_links.dart';
+import 'package:karanda/utils/feature_availability.dart';
 import 'package:karanda/utils/launch_url.dart';
 import 'package:karanda/ui/core/ui/class_symbol_widget.dart';
 import 'package:logging/logging.dart';
@@ -93,7 +94,7 @@ class SettingsPage extends StatelessWidget {
             trailing: Text(controller.appSettings.region.name),
           ),
           const _WindowsTile(),
-          const _DiscordWebhookTile(),
+          if (FeatureAvailability.discordWebhook) const _DiscordWebhookTile(),
           ListTile(
             onTap: () => launchURL(ExternalLinks.discord),
             leading: const Icon(

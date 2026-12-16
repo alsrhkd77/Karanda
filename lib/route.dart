@@ -52,6 +52,7 @@ import 'package:karanda/ui/trade_market/widgets/trade_market_page.dart';
 import 'package:karanda/ui/trade_market/widgets/trade_market_queued_page.dart';
 import 'package:karanda/ui/welcome/widgets/welcome_page.dart';
 import 'package:karanda/ui/windows_initializer/widgets/windows_initializer_page.dart';
+import 'package:karanda/utils/feature_availability.dart';
 import 'package:karanda/ui/world_boss/widgets/world_boss_page.dart'
     show WorldBossPage;
 import 'package:karanda/ui/core/ui/loading_page.dart';
@@ -156,7 +157,9 @@ final GoRouter router = GoRouter(
               path: 'discord-webhook',
               builder: (context, state) => const DiscordWebhookListPage(),
               redirect: (BuildContext context, GoRouterState state) {
-                if (kIsWeb || !Platform.isWindows) {
+                if (!FeatureAvailability.discordWebhook ||
+                    kIsWeb ||
+                    !Platform.isWindows) {
                   return '/not-found';
                 }
                 return null;
@@ -327,6 +330,13 @@ final GoRouter router = GoRouter(
             target: state.uri.queryParameters["target"],
             channel: state.uri.queryParameters["channel"],
           ),
+          // 상위 redirect는 하위 경로에도 적용된다
+          redirect: (BuildContext context, GoRouterState state) {
+            if (!FeatureAvailability.reportHub) {
+              return '/not-found';
+            }
+            return null;
+          },
           routes: [
             GoRoute(
               path: 'channels',
@@ -377,7 +387,9 @@ final GoRouter router = GoRouter(
                   );
                 },
                 redirect: (BuildContext context, GoRouterState state) {
-                  if (kIsWeb || !Platform.isWindows) {
+                  if (!FeatureAvailability.reportHub ||
+                      kIsWeb ||
+                      !Platform.isWindows) {
                     return '/';
                   }
                   return null;

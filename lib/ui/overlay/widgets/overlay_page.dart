@@ -10,6 +10,7 @@ import 'package:karanda/ui/core/ui/karanda_app_bar.dart';
 import 'package:karanda/ui/core/ui/loading_indicator.dart';
 import 'package:karanda/ui/overlay/controllers/overlay_controller.dart';
 import 'package:karanda/ui/overlay/widgets/overlay_settings_page.dart';
+import 'package:karanda/utils/feature_availability.dart';
 import 'package:provider/provider.dart';
 
 class OverlayPage extends StatefulWidget {
@@ -94,13 +95,14 @@ class _OverlayPageState extends State<OverlayPage> {
                     context.go("/overlay/bdo-time", extra: controller);
                   },
                 ),
-                _Tile(
-                  feature: OverlayFeatures.reportHub,
-                  isActivated: activated.contains(OverlayFeatures.reportHub),
-                  onTap: () {
-                    context.go("/overlay/report-hub", extra: controller);
-                  },
-                ),
+                if (FeatureAvailability.reportHub)
+                  _Tile(
+                    feature: OverlayFeatures.reportHub,
+                    isActivated: activated.contains(OverlayFeatures.reportHub),
+                    onTap: () {
+                      context.go("/overlay/report-hub", extra: controller);
+                    },
+                  ),
                 _Tile(
                   feature: OverlayFeatures.mirroring,
                   isActivated: activated.contains(OverlayFeatures.mirroring),
