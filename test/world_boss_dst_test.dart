@@ -70,6 +70,32 @@ void main() {
       expect(outsideDst.isInPDT, isFalse);
       expect(outsideDst.isInCEST, isFalse);
     });
+
+    test('PDT는 3월 둘째 일요일 10:00 UTC(02:00 PST)에 시작한다', () {
+      // 첫째 일요일을 시작일로 계산하던 버그의 회귀 방지.
+      // 2026-03-01은 1일이 일요일인 경우다.
+      final secondSundays = {2026: 8, 2027: 14, 2028: 12};
+      secondSundays.forEach((year, day) {
+        final start = DateTime.utc(year, 3, day, 10);
+        expect(DateTime.utc(year, 3, day - 7, 20).isInPDT, isFalse,
+            reason: '$year 첫째 일요일');
+        expect(start.subtract(const Duration(minutes: 1)).isInPDT, isFalse,
+            reason: '$year 시작 직전');
+        expect(start.add(const Duration(minutes: 1)).isInPDT, isTrue,
+            reason: '$year 시작 직후');
+      });
+    });
+
+    test('PDT는 11월 첫째 일요일 09:00 UTC(02:00 PDT)에 끝난다', () {
+      final firstSundays = {2026: 1, 2027: 7, 2028: 5};
+      firstSundays.forEach((year, day) {
+        final end = DateTime.utc(year, 11, day, 9);
+        expect(end.subtract(const Duration(minutes: 1)).isInPDT, isTrue,
+            reason: '$year 종료 직전');
+        expect(end.add(const Duration(minutes: 1)).isInPDT, isFalse,
+            reason: '$year 종료 직후');
+      });
+    });
   });
 
   group('applyDstCorrection', () {

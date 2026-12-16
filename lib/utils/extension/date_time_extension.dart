@@ -28,10 +28,12 @@ extension DateTimeExtension on DateTime {
 
   bool _checkPDT() {
     final now = toUtc();
+    // 시작: 3월 둘째 일요일 02:00 PST = 10:00 UTC
     final start = _getWeekdayInWeekOfMonth(now.year, 3, DateTime.sunday, 2)
-        .add(const Duration(hours: 2));
+        .add(const Duration(hours: 10));
+    // 종료: 11월 첫째 일요일 02:00 PDT = 09:00 UTC
     final end = _getWeekdayInWeekOfMonth(now.year, 11, DateTime.sunday, 1)
-        .add(const Duration(hours: 2));
+        .add(const Duration(hours: 9));
     return now.isAfter(start) && now.isBefore(end);
   }
 
@@ -44,6 +46,7 @@ extension DateTimeExtension on DateTime {
     return now.isAfter(start) && now.isBefore(end);
   }
 
+  /// 해당 월의 [weekIndex]번째 [weekday] 날짜 (1부터 시작)
   DateTime _getWeekdayInWeekOfMonth(
     int year,
     int month,
@@ -54,7 +57,7 @@ extension DateTimeExtension on DateTime {
     while (result.weekday != weekday) {
       result = result.add(const Duration(days: 1));
     }
-    return result;
+    return result.add(Duration(days: 7 * (weekIndex - 1)));
   }
 
   DateTime _getLastWeekdayOfMonth(
